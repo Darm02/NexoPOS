@@ -237,6 +237,15 @@ class OrdersService
          */
         $order->setData( $fields );
 
+        /**
+         * On an existing order, saving the order dispatches the payment
+         * status events, which deduct the stock from the lines found on
+         * the database. The lines must therefore be saved first.
+         */
+        if ( ! $isNew ) {
+            $order->products()->saveMany( $orderProducts );
+        }
+
         $order->saveWithRelationships( [
             'products' => $orderProducts,
             'payments' => $payments,
@@ -249,6 +258,14 @@ class OrdersService
         $order->load( 'payments' );
         $order->load( 'products' );
         $order->load( 'coupons' );
+
+        /**
+         * Products added while the payment status remains the same don't
+         * trigger any event. Lines already deducted are skipped.
+         */
+        if ( ! $isNew ) {
+            $this->saveOrderProductHistory( $order );
+        }
 
         $this->accountingJournalService->postFinalizedOrder( $order );
 

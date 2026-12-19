@@ -50,4 +50,65 @@ class OrderStockGuardTest extends TestCase
         $this->assertSame( Order::PAYMENT_PAID, $order->fresh()->payment_status );
         $this->assertSame( $afterSale, $this->stock( $subUnit ) );
     }
+
+    private function holdOrder( array $lines ): Order
+    {
+        return $this->createOrder( $this->orderPayload( $lines, [], [ 'payment_status' => Order::PAYMENT_HOLD ] ) );
+    }
+
+    public function test_completing_a_held_order_deducts_the_final_quantities(): void
+    {
+        $this->bootOrderFixtures();
+
+        $first = $this->stockedUnit( 0 );
+        $second = $this->stockedUnit( 1 );
+        $order = $this->holdOrder( [ $this->line( $first, 1 ) ] );
+
+        $this->assertSame( 100.0, $this->stock( $first ) );
+
+        $this->updateOrder( $order, $this->orderPayload( [
+            $this->existingLine( $order->products()->first(), [ 'quantity' => 5 ] ),
+            $this->line( $second, 2 ),
+        ] ) )->assertOk();
+
+        $this->assertSame( Order::PAYMENT_PAID, $order->fresh()->payment_status );
+        $this->assertSame( 95.0, $this->stock( $first ) );
+        $this->assertSame( 98.0, $this->stock( $second ) );
+    }
+
+    public function test_a_product_added_to_an_unpaid_order_is_deducted(): void
+    {
+        $this->bootOrderFixtures();
+
+        $first = $this->stockedUnit( 0 );
+        $second = $this->stockedUnit( 1 );
+        $order = $this->createOrder( $this->orderPayload( [ $this->line( $first, 1 ) ], [] ) );
+
+        $this->updateOrder( $order, $this->orderPayload( [
+            $this->existingLine( $order->products()->first() ),
+            $this->line( $second, 2 ),
+        ], [] ) )->assertOk();
+
+        $this->assertSame( Order::PAYMENT_UNPAID, $order->fresh()->payment_status );
+        $this->assertSame( 99.0, $this->stock( $first ) );
+        $this->assertSame( 98.0, $this->stock( $second ) );
+    }
+
+    public function test_a_product_added_to_a_partially_paid_order_is_deducted(): void
+    {
+        $this->bootOrderFixtures();
+
+        $first = $this->stockedUnit( 0 );
+        $second = $this->stockedUnit( 1 );
+        $order = $this->createOrder( $this->orderPayload( [ $this->line( $first, 1 ) ], [ $this->cash( 5 ) ] ) );
+
+        $this->updateOrder( $order, $this->orderPayload( [
+            $this->existingLine( $order->products()->first() ),
+            $this->line( $second, 2 ),
+        ], $this->existingPayments( $order ) ) )->assertOk();
+
+        $this->assertSame( Order::PAYMENT_PARTIALLY, $order->fresh()->payment_status );
+        $this->assertSame( 99.0, $this->stock( $first ) );
+        $this->assertSame( 98.0, $this->stock( $second ) );
+    }
 }
