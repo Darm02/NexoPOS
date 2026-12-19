@@ -17,7 +17,7 @@ const systemOptions       =   <?php echo json_encode([
 ]);?>
 
 const systemUrls        =  <?php echo json_encode( array_merge( $ordersService->getPrintingUrls(), [
-    'customer_edit_url'     =>  ns()->route( 'ns.dashboard.customers-edit', [ 'customer' => '#customer'])
+    'customer_edit_url'     =>  ns()->url( '/dashboard/customers/edit/{customer}' )
 ]) );?>
 
 document.addEventListener( 'DOMContentLoaded', () => {

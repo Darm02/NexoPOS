@@ -34,7 +34,9 @@ const systemOptions       =   <?php echo json_encode([
     'ns_pos_printing_enabled_for'   =>  ns()->option->get( 'ns_pos_printing_enabled_for', 'all_orders' ),
 ]);?>
 
-const systemUrls      =  <?php echo json_encode( $ordersService->getPrintingUrls() );?>
+const systemUrls      =  <?php echo json_encode( array_merge( $ordersService->getPrintingUrls(), [
+    'customer_edit_url'     =>  ns()->url( '/dashboard/customers/edit/{customer}' ),
+]) );?>
 
 document.addEventListener( 'DOMContentLoaded', () => {
     nsEvent.subject().subscribe( event => {
