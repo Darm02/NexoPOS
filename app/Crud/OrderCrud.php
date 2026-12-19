@@ -439,10 +439,16 @@ class OrderCrud extends CrudService
                 'error' => 0,
             ];
 
+            /**
+             * Deleting an order is more than removing its row: the stock
+             * must be returned and the attached records removed.
+             */
+            $ordersService = app()->make( OrdersService::class );
+
             foreach ( $request->input( 'entries' ) as $id ) {
                 $entity = $this->model::find( $id );
                 if ( $entity instanceof Order ) {
-                    $entity->delete();
+                    $ordersService->deleteOrder( $entity );
                     $status[ 'success' ]++;
                 } else {
                     $status[ 'error' ]++;
