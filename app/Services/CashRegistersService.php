@@ -202,8 +202,14 @@ class CashRegistersService
          * within a cash register. Therefore, there is no need to dispatch CashRegisterHistoryAfterAllDeletedEvent as
          * the delete transaction failed above.
          */
-        if ( $deletedRecord ) {
-            CashRegisterHistoryAfterAllDeletedEvent::dispatch( Register::find( $order->register_id ) );
+        $register = Register::find( $order->register_id );
+
+        /**
+         * The register might have been deleted since the order was made,
+         * in which case there is no balance to refresh.
+         */
+        if ( $deletedRecord && $register instanceof Register ) {
+            CashRegisterHistoryAfterAllDeletedEvent::dispatch( $register );
         }
 
         return [

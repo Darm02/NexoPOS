@@ -186,7 +186,7 @@ class RegisterCrud extends CrudService
                             ] ),
                             'description' => __( 'Define what is the status of the register.' ),
                             'value' => $entry->status ?? '',
-                            'validation' => 'required',
+                            'validation' => 'required|in:' . Register::STATUS_CLOSED . ',' . Register::STATUS_DISABLED,
                         ],
                         [
                             'type' => 'textarea',
@@ -268,6 +268,10 @@ class RegisterCrud extends CrudService
      */
     public function beforePut( $request, $entry )
     {
+        if ( $entry->status === Register::STATUS_OPENED ) {
+            throw new NotAllowedException( __( 'Unable to edit a register that is currently in use' ) );
+        }
+
         return $request;
     }
 
@@ -410,7 +414,7 @@ class RegisterCrud extends CrudService
 
             foreach ( $request->input( 'entries' ) as $id ) {
                 $entity = $this->model::find( $id );
-                if ( $entity instanceof Register ) {
+                if ( $entity instanceof Register && $entity->status !== Register::STATUS_OPENED ) {
                     $entity->delete();
                     $status[ 'success' ]++;
                 } else {
