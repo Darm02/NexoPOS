@@ -102,12 +102,8 @@ export default {
                     })
                 });
 
-                /**
-                 * if the register has been successfully
-                 * closed, we need to delete the registe reference
-                 */
                 this.popupResolver({
-                    button: 'close_register',
+                    button: 'cash_in',
                     ...response
                 });
             } catch( exception ) {
@@ -128,12 +124,8 @@ export default {
                     })
                 });
 
-                /**
-                 * if the register has been successfully
-                 * closed, we need to delete the registe reference
-                 */
                 this.popupResolver({
-                    button: 'close_register',
+                    button: 'cash_out',
                     ...response
                 });
             } catch( exception ) {
