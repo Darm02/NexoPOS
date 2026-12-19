@@ -38,10 +38,10 @@ document.addEventListener( 'DOMContentLoaded', () => {
     window.Echo = new EchoClass({
         broadcaster: 'reverb',
         key: '<?php echo env( 'REVERB_APP_KEY' );?>',
-        wsHost: '<?php echo env( 'REVERB_HOST');?>',
-        wsPort: '<?php echo env( 'REVERB_PORT');?>',
-        wssPort: '<?php echo env( 'REVERB_PORT');?>',
-        forceTLS: <?php echo ( env( 'REVERB_SCHEME' ) ?? 'https') === 'https' ? 'true' : 'false';?>,
+        wsHost: window.location.hostname,
+        wsPort: window.location.port || 80,
+        wssPort: window.location.port || 443,
+        forceTLS: window.location.protocol === 'https:',
         enabledTransports: ['ws'],
     });
 });
