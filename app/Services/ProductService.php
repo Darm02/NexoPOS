@@ -2063,6 +2063,16 @@ class ProductService
             ->where( 'unit_id', $to->id )
             ->first();
 
+        if ( ! $unitQuantityFrom instanceof ProductUnitQuantity ) {
+            throw new NotFoundException(
+                sprintf(
+                    __( 'There is no source unit quantity having the name "%s" for the item %s' ),
+                    $from->name,
+                    $product->name
+                )
+            );
+        }
+
         if ( $unitQuantityFrom->quantity < $quantity ) {
             throw new NotAllowedException(
                 sprintf(
@@ -2078,16 +2088,6 @@ class ProductService
         if ( $from->id === $to->id ) {
             throw new NotAllowedException(
                 __( 'The source and the destination unit can\'t be the same. What are you trying to do ?' )
-            );
-        }
-
-        if ( ! $unitQuantityFrom instanceof ProductUnitQuantity ) {
-            throw new NotFoundException(
-                sprintf(
-                    __( 'There is no source unit quantity having the name "%s" for the item %s' ),
-                    $from->name,
-                    $product->name
-                )
             );
         }
 

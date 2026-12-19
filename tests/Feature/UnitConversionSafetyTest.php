@@ -93,4 +93,21 @@ class UnitConversionSafetyTest extends TestCase
         $this->assertSame( 10.0, (float) $converted->unit_price );
         $this->assertSame( 1200.0, (float) $converted->total_price );
     }
+
+    public function test_incomplete_conversion_requests_are_refused_without_a_server_error(): void
+    {
+        $this->attemptAuthenticate();
+
+        [ $product, $pieces, $box ] = $this->productWithUnits( [ 1, 12 ], 0, 1, 30 );
+        $url = 'api/products/' . $product->id . '/units/conversion';
+
+        $this->json( 'POST', $url, [ 'from' => $pieces->unit_id, 'to' => $box->id ] )->assertStatus( 422 );
+        $this->convert( $product, $pieces->unit_id, $box->id, 'abc' )->assertStatus( 422 );
+        $this->convert( $product, $pieces->unit_id, $box->id, -12 )->assertStatus( 422 );
+
+        // The product has no stock entry for the box, so it can't be the source.
+        $this->convert( $product, $box->id, $pieces->unit_id, 1 )->assertStatus( 404 );
+
+        $this->assertSame( 30.0, $this->stockOf( $pieces ) );
+    }
 }

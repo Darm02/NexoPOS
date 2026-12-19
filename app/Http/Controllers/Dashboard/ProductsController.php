@@ -105,6 +105,12 @@ class ProductsController extends DashboardController
     {
         ns()->restrict( [ 'nexopos.convert.products-units' ] );
 
+        $request->validate( [
+            'from' => 'required|integer',
+            'to' => 'required|integer',
+            'quantity' => 'required|numeric|gt:0',
+        ] );
+
         return $this->productService->convertUnitQuantities(
             product: $product,
             from: Unit::findOrFail( $request->input( 'from' ) ),
