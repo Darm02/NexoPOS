@@ -2021,7 +2021,11 @@ class OrdersService
             $this->customerService->saveTransaction(
                 customer: $order->customer,
                 operation: CustomerAccountHistory::OPERATION_REFUND,
-                amount: $fields[ 'total' ],
+                /**
+                 * The cashier can credit less than what was returned,
+                 * but never more.
+                 */
+                amount: max( 0, min( (float) ( $fields[ 'total' ] ?? $orderRefund->total ), (float) $orderRefund->total ) ),
                 description: __( 'The current credit has been issued from a refund.' ),
                 details: [
                     'order_id' => $order->id,
