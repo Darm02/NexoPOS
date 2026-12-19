@@ -402,6 +402,9 @@ class OrdersController extends DashboardController
     public function updateInstalment( Order $order, OrderInstalment $instalment, Request $request )
     {
         $this->authorizeOrder( $request, $order );
+        if ( (int) $order->id !== (int) $instalment->order_id ) {
+            throw new NotAllowedException( __( 'There is a mismatch between the provided order and the order attached to the instalment.' ) );
+        }
 
         return $this->ordersService->updateInstalment(
             $order,
