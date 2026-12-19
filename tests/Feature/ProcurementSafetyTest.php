@@ -231,4 +231,26 @@ class ProcurementSafetyTest extends TestCase
         $this->assertSame( 1.0, $this->stockOf( $pieces ) );
         $this->assertSame( 7.0, $this->stockOf( $boxes ) );
     }
+
+    public function test_deleting_a_line_removes_the_requested_one(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 0 );
+        // Several lines, so line ids and procurement ids can't match by chance.
+        $first = $this->createProcurement( [ $this->line( $stock, 1 ), $this->line( $stock, 2 ), $this->line( $stock, 4 ) ] )->assertOk()->json( 'data.procurement.id' );
+        $second = $this->createProcurement( [ $this->line( $stock, 8 ) ] )->assertOk()->json( 'data.procurement.id' );
+        $line = ProcurementProduct::where( 'procurement_id', $first )->latest( 'id' )->firstOrFail();
+        $this->assertNotSame( (int) $first, (int) $line->id );
+
+        $this->json( 'DELETE', 'api/procurements/' . $first . '/products/' . $line->id )->assertOk();
+
+        $this->assertNull( ProcurementProduct::find( $line->id ) );
+        $this->assertSame( 11.0, $this->stockOf( $stock ) );
+
+        $other = ProcurementProduct::where( 'procurement_id', $first )->firstOrFail();
+        $this->json( 'DELETE', 'api/procurements/' . $second . '/products/' . $other->id )->assertStatus( 404 );
+        $this->json( 'DELETE', 'api/procurements/' . $second . '/products/999999' )->assertStatus( 404 );
+        $this->assertSame( 11.0, $this->stockOf( $stock ) );
+    }
 }

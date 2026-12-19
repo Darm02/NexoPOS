@@ -12,6 +12,7 @@ use App\Classes\Hook;
 use App\Crud\ProcurementCrud;
 use App\Crud\ProcurementProductCrud;
 use App\Exceptions\NotAllowedException;
+use App\Exceptions\NotFoundException;
 use App\Http\Controllers\DashboardController;
 use App\Http\Requests\ProcurementRequest;
 use App\Jobs\ProcurementRefreshJob;
@@ -196,12 +197,17 @@ class ProcurementController extends DashboardController
     /**
      * Delete a procurement product
      *
-     * @param int product_id
+     * @param int procurement id
+     * @param int procurement product id
      * @return array response
      */
-    public function deleteProcurementProduct( $product_id )
+    public function deleteProcurementProduct( $procurement_id, $product_id )
     {
-        $procurementProduct = ProcurementProduct::find( $product_id );
+        $procurementProduct = ProcurementProduct::where( 'procurement_id', $procurement_id )->find( $product_id );
+
+        if ( ! $procurementProduct instanceof ProcurementProduct ) {
+            throw new NotFoundException( __( 'Unable to find the procurement product using the provided id.' ) );
+        }
 
         return $this->procurementService->deleteProduct(
             $procurementProduct,
