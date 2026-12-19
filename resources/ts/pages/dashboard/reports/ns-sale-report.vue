@@ -83,7 +83,7 @@
                                             <td class="p-2 border text-right border-success-primary">{{ nsCurrency( summary.shipping ) }}</td>
                                         </tr>
                                         <tr class="">
-                                            <td width="200" class="font-semibold p-2 border text-left success">{{ __( 'Total' ) }}</td>
+                                            <td width="200" class="font-semibold p-2 border text-left success">{{ __( 'Total Sold (tax and shipping included)' ) }}</td>
                                             <td class="p-2 border text-right border-success-primary">{{ nsCurrency( summary.total ) }}</td>
                                         </tr>
                                         <tr class="">
