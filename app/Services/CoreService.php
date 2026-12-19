@@ -659,8 +659,8 @@ class CoreService
     {
         $publicModulesPath = public_path( 'modules' );
 
-        // Check if the directory exists
-        if ( ! is_dir( $publicModulesPath ) ) {
+        // Check if the directory exists. Windows has no Unix permissions: fileperms() always reports 0777.
+        if ( ! is_dir( $publicModulesPath ) || windows_os() ) {
             return;
         }
 
