@@ -704,7 +704,9 @@ class OrdersService
     public function __checkDiscountValidity( array $fields ): void
     {
         if ( ! empty( @$fields['discount_type'] ) ) {
-            if ( $fields['discount_type'] === 'percentage' && ( floatval( $fields['discount_percentage'] ) < 0 ) || ( floatval( $fields['discount_percentage'] ) > 100 ) ) {
+            $percentage = floatval( $fields['discount_percentage'] ?? 0 );
+
+            if ( $fields['discount_type'] === 'percentage' && ( $percentage < 0 || $percentage > 100 ) ) {
                 throw new NotAllowedException( __( 'The percentage discount provided is not valid.' ) );
             } elseif ( $fields['discount_type'] === 'flat' ) {
                 $productsTotal = $fields[ 'products' ]->map( function ( $product ) {
@@ -713,7 +715,7 @@ class OrdersService
                         ->toFloat();
                 } )->sum();
 
-                if ( $fields['discount'] > $productsTotal ) {
+                if ( ( $fields['discount'] ?? 0 ) > $productsTotal ) {
                     throw new NotAllowedException( __( 'A discount cannot exceed the sub total value of an order.' ) );
                 }
             }
