@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<module>
+    <namespace>KumbrePanel</namespace>
+    <version>1.0</version>
+    <author>David Rangel</author>
+    <name>Kumbre: panel de tienda</name>
+    <description>
+        <locale lang="en">Store widgets for the dashboard: inventory, oldest items, latest sales and out of stock.</locale>
+        <locale lang="es">Widgets de la tienda para el panel: inventario, prendas antiguas, últimas ventas y sin stock.</locale>
+    </description>
+</module>

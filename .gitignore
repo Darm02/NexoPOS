@@ -67,3 +67,6 @@ playwright/.auth/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Módulo propio incluido en esta rama.
+!modules/KumbrePanel
