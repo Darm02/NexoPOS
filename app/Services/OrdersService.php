@@ -2570,6 +2570,7 @@ class OrdersService
                                     Order::PAYMENT_PAID,
                                     Order::PAYMENT_PARTIALLY,
                                     Order::PAYMENT_UNPAID,
+                                    Order::PAYMENT_DUE,
                                     Order::PAYMENT_PARTIALLY_DUE,
                                     Order::PAYMENT_PARTIALLY_REFUNDED,
                                 ] )
@@ -2618,6 +2619,17 @@ class OrdersService
         $order->products->map( function ( $product ) use ( $product_id, &$hasDeleted, $order ) {
             if ( $product->id === intval( $product_id ) ) {
                 OrderBeforeDeleteProductEvent::dispatch( $order, $product );
+
+                if ( $product->product_id > 0 && $this->__wasStockDeducted( $product->id ) && Product::where( 'id', $product->product_id )->exists() ) {
+                    $this->productService->stockAdjustment( ProductHistory::ACTION_RETURNED, [
+                        'total_price' => $product->total_price,
+                        'product_id' => $product->product_id,
+                        'unit_id' => $product->unit_id,
+                        'orderProduct' => $product,
+                        'quantity' => $product->quantity,
+                        'unit_price' => $product->unit_price,
+                    ] );
+                }
 
                 $product->delete();
                 $hasDeleted = true;
