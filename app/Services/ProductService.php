@@ -1566,6 +1566,10 @@ class ProductService
                     quantity: $adjustQuantity,
                     oldQuantity: $currentQuantity
                 );
+            } else {
+                // Already at the requested quantity: nothing moves.
+                $adjustQuantity = 0;
+                $total_price = 0;
             }
 
             return $this->recordStockHistory(

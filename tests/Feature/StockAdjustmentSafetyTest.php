@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ProductAdjustment;
+use App\Models\ProductHistory;
 use Tests\TestCase;
 use Tests\Traits\WithAuthentication;
 use Tests\Traits\WithStockFixtures;
@@ -51,5 +52,22 @@ class StockAdjustmentSafetyTest extends TestCase
         $this->assertSame( 5.0, $this->stockOf( $first ) );
         $this->assertSame( 5.0, $this->stockOf( $second ) );
         $this->assertSame( ProductAdjustment::STATUS_DRAFT, ProductAdjustment::find( $draft[ 'id' ] )->status );
+    }
+
+    public function test_setting_the_current_stock_is_accepted(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 7 );
+
+        $this->json( 'POST', 'api/products/adjustments', [
+            'products' => [ $this->adjustmentLine( $stock, 'set', 7 ) ],
+        ] )->assertOk();
+
+        $this->assertSame( 7.0, $this->stockOf( $stock ) );
+
+        $history = ProductHistory::where( 'product_id', $stock->product_id )->latest( 'id' )->first();
+        $this->assertSame( 0.0, (float) $history->quantity );
+        $this->assertSame( 0.0, (float) $history->total_price );
     }
 }
