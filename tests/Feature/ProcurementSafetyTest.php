@@ -103,4 +103,22 @@ class ProcurementSafetyTest extends TestCase
 
         $this->assertSame( 3.0, (float) ProductUnitQuantity::where( 'product_id', $stock->product_id )->where( 'unit_id', $unit->id )->value( 'quantity' ) );
     }
+
+    public function test_refused_deletion_leaves_the_procurement_whole(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 0 );
+        $id = $this->createProcurement( [ $this->line( $stock, 10 ), $this->line( $stock, 10 ) ] )->assertOk()->json( 'data.procurement.id' );
+
+        // Each line alone can be removed, both together can't.
+        $stock->quantity = 15;
+        $stock->save();
+
+        $this->json( 'DELETE', 'api/procurements/' . $id )->assertStatus( 403 );
+
+        $this->assertNotNull( Procurement::find( $id ) );
+        $this->assertSame( 2, ProcurementProduct::where( 'procurement_id', $id )->count() );
+        $this->assertSame( 15.0, $this->stockOf( $stock ) );
+    }
 }

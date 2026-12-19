@@ -6,6 +6,7 @@ use App\Events\ProcurementBeforeDeleteEvent;
 use App\Services\ProcurementService;
 use App\Services\ProviderService;
 use App\Services\TransactionService;
+use Illuminate\Support\Facades\DB;
 
 class ProcurementBeforeDeleteEventListener
 {
@@ -29,8 +30,14 @@ class ProcurementBeforeDeleteEventListener
      */
     public function handle( ProcurementBeforeDeleteEvent $event )
     {
-        $this->procurementService->attemptProductsStockRemoval( $event->procurement );
-        $this->procurementService->deleteProcurementProducts( $event->procurement );
-        $this->transactionService->deleteProcurementTransactions( $event->procurement );
+        /**
+         * Every line is removed or none is. This runs for every way of
+         * deleting a procurement, as it's bound to the model.
+         */
+        DB::transaction( function () use ( $event ) {
+            $this->procurementService->attemptProductsStockRemoval( $event->procurement );
+            $this->procurementService->deleteProcurementProducts( $event->procurement );
+            $this->transactionService->deleteProcurementTransactions( $event->procurement );
+        } );
     }
 }
