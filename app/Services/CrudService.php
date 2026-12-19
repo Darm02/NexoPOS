@@ -1132,8 +1132,16 @@ class CrudService
          * searching
          */
         if ( $request->query( 'search' ) ) {
-            $query->where( function ( $query ) use ( $request, $columnsLongName ) {
-                foreach ( $columnsLongName as $index => $column ) {
+            /**
+             * Hidden columns are stripped from the results, they must not
+             * be searchable either, otherwise their value can be guessed
+             * one character at a time.
+             */
+            $hiddenColumns = collect( $this->getHiddenFields() )->map( fn( $column ) => $table . '.' . $column )->all();
+            $searchableColumns = array_values( array_diff( $columnsLongName, $hiddenColumns ) );
+
+            $query->where( function ( $query ) use ( $request, $searchableColumns ) {
+                foreach ( $searchableColumns as $index => $column ) {
                     if ( $index == 0 ) {
                         $query->where( $column, 'like', "%{$request->query( 'search' )}%" );
                     } else {
@@ -1214,15 +1222,7 @@ class CrudService
             $entries = $query->get()->toArray();
         }
 
-        /**
-         * Build the list of fields that should be stripped from every entry.
-         * We merge the CRUD-level $hidden with the model's own $hidden array.
-         */
-        $modelHidden = [];
-        if ( ! empty( $this->model ) && class_exists( $this->model ) ) {
-            $modelHidden = ( new ( $this->model ) )->getHidden();
-        }
-        $hiddenFields = array_unique( array_merge( $this->hidden, $modelHidden ) );
+        $hiddenFields = $this->getHiddenFields();
 
         /**
          * looping entries to provide inline
@@ -1280,6 +1280,21 @@ class CrudService
         } );
 
         return $entries;
+    }
+
+    /**
+     * The list of fields that should never be exposed. We merge the
+     * CRUD-level $hidden with the model's own $hidden array.
+     */
+    protected function getHiddenFields(): array
+    {
+        $modelHidden = [];
+
+        if ( ! empty( $this->model ) && class_exists( $this->model ) ) {
+            $modelHidden = ( new ( $this->model ) )->getHidden();
+        }
+
+        return array_unique( array_merge( $this->hidden, $modelHidden ) );
     }
 
     protected function setActions( CrudEntry $entry ): CrudEntry

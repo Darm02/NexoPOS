@@ -35,6 +35,8 @@ class Customer extends UserScope
     protected $hidden = [
         'password',
         'remember_token',
+        'activation_token',
+        'activation_expiration',
     ];
 
     public function setDependencies()
