@@ -1269,6 +1269,14 @@ export class POS {
                         const options   =   this.options.getValue();
 
                         order = { ...this.defaultOrder(), ...order };
+
+                        /**
+                         * The money goes to the register in use, which might
+                         * not be the one that previously saved the order.
+                         */
+                        if ( this.get( 'register' ) ) {
+                            order.register_id = this.get( 'register' ).id;
+                        }
     
                         /**
                          * We'll rebuilt the product

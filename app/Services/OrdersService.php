@@ -161,6 +161,14 @@ class OrdersService
         $this->__checkDiscountValidity( $fields );
 
         /**
+         * A held order carries no money, any other order is a sale
+         * and needs an opened cash register.
+         */
+        if ( $paymentStatus !== Order::PAYMENT_HOLD ) {
+            $this->__checkRegisterIsOpened( $fields[ 'register_id' ] ?? null, __( 'Unable to record a sale on a closed cash register.' ) );
+        }
+
+        /**
          * check delivery informations before
          * proceeding
          */
@@ -901,17 +909,7 @@ class OrdersService
             throw new NotAllowedException( __( 'Unable to proceed as the order is already paid.' ) );
         }
 
-        /**
-         * We want to prevent making payment on register that are closed.
-         * if the cash regsiter feature is enabled.
-         */
-        if ( ns()->option->get( 'ns_pos_registers_enabled', 'no' ) === 'yes' && isset( $payment[ 'register_id' ] ) ) {
-            $register = Register::opened()->where( 'id', $payment[ 'register_id' ] )->count();
-
-            if ( $register === 0 ) {
-                throw new NotAllowedException( __( 'Unable to make a payment on a closed cash register.' ) );
-            }
-        }
+        $this->__checkRegisterIsOpened( $payment[ 'register_id' ] ?? null, __( 'Unable to make a payment on a closed cash register.' ) );
 
         /**
          * We should check if the order allow instalments. This is only done if
@@ -929,6 +927,16 @@ class OrdersService
             }
         }
 
+        /**
+         * The payment is credited to the register of the order, which must
+         * therefore be updated before the payment is saved. Without a new
+         * register, the order keeps the one it has.
+         */
+        if ( ! empty( $payment[ 'register_id' ] ) ) {
+            $order->register_id = $payment[ 'register_id' ];
+            $order->save();
+        }
+
         $orderPayment = $this->__saveOrderSinglePayment( $payment, $order );
         $orderPayment->order_id = $order->id;
         $orderPayment->save();
@@ -937,8 +945,6 @@ class OrdersService
          * let's refresh the order to check whether the
          * payment has made the order complete or not.
          */
-        $order->register_id = $payment[ 'register_id' ] ?? 0;
-        $order->save();
         $order->refresh();
 
         /**
@@ -1042,6 +1048,23 @@ class OrdersService
         }
 
         if ( $owned === null || $owned->whereIn( 'id', $ids->all() )->count() !== $ids->count() ) {
+            throw new NotAllowedException( $message );
+        }
+    }
+
+    /**
+     * When the cash register feature is enabled, money can
+     * only be received by an opened register.
+     *
+     * @throws NotAllowedException
+     */
+    private function __checkRegisterIsOpened( int|string|null $registerId, string $message ): void
+    {
+        if ( ns()->option->get( 'ns_pos_registers_enabled', 'no' ) !== 'yes' || empty( $registerId ) ) {
+            return;
+        }
+
+        if ( ! Register::opened()->where( 'id', $registerId )->exists() ) {
             throw new NotAllowedException( $message );
         }
     }
@@ -1796,7 +1819,7 @@ class OrdersService
         $order->type = $fields['type']['identifier'];
         $order->final_payment_date = isset( $fields['final_payment_date' ] ) ? Carbon::parse( $fields['final_payment_date' ] )->format( 'Y-m-d h:m:s' ) : null; // when the order is not saved as laid away
         $order->total_instalments = $fields[ 'total_instalments' ] ?? 0;
-        $order->register_id = $fields[ 'register_id' ] ?? null;
+        $order->register_id = $fields[ 'register_id' ] ?? $order->register_id;
         $order->note = $fields[ 'note'] ?? null;
         $order->note_visibility = $fields[ 'note_visibility' ] ?? null;
         $order->updated_at = isset( $fields[ 'updated_at' ] ) ? Carbon::parse( $fields[ 'updated_at' ] )->format( 'Y-m-d h:m:s' ) : ns()->date->getNow()->toDateTimeString();
