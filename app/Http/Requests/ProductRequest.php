@@ -31,6 +31,10 @@ class ProductRequest extends FormRequest
         $extractValidation = $crudInstance->extractProductValidaton( $product );
         $rules = Arr::dot( $extractValidation );
 
+        // Negative prices are refused.
+        $rules['variations.*.units.selling_group.*.sale_price_edit'] = 'required|numeric|gte:0';
+        $rules['variations.*.units.selling_group.*.wholesale_price_edit'] = 'nullable|numeric|gte:0';
+
         return $rules;
     }
 
@@ -86,5 +90,13 @@ class ProductRequest extends FormRequest
                 }
             }
         }
+    }
+
+    public function messages(): array
+    {
+        return [
+            'variations.*.units.selling_group.*.sale_price_edit.gte' => __( 'The price cannot be negative.' ),
+            'variations.*.units.selling_group.*.wholesale_price_edit.gte' => __( 'The price cannot be negative.' ),
+        ];
     }
 }

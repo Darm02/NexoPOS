@@ -48,6 +48,15 @@ class ProductsController extends DashboardController
 
     public function saveProduct( Request $request )
     {
+        // Creation does not go through ProductRequest.
+        $request->validate( [
+            'variations.*.units.selling_group.*.sale_price_edit' => 'numeric|gte:0',
+            'variations.*.units.selling_group.*.wholesale_price_edit' => 'nullable|numeric|gte:0',
+        ], [
+            'variations.*.units.selling_group.*.sale_price_edit.gte' => __( 'The price cannot be negative.' ),
+            'variations.*.units.selling_group.*.wholesale_price_edit.gte' => __( 'The price cannot be negative.' ),
+        ] );
+
         $primary = collect( $request->input( 'variations' ) )
             ->filter( fn( $variation ) => isset( $variation[ '$primary' ] ) )
             ->first();
