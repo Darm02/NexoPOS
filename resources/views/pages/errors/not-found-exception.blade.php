@@ -9,7 +9,7 @@
                 <div class="p-4 text-fontcolor text-center text-sm">
                     {{ __( 'We\'re unable to locate the page you\'re searching for. This page was moved, deleted or simply invalid. You can start by giving another shot clicking on "Try Again". If the issue persist, uses the bellow output to receive support.' ) }}
                 </div>
-                <p class="md:w-auto w-95vw bg-gray-700 text-gray-100 lg:text-lg text-center p-4 my-2">{!! $message !!}</p>
+                <p class="md:w-auto w-95vw bg-gray-700 text-gray-100 lg:text-lg text-center p-4 my-2">{{ $message }}</p>
             </div>
             <div class="flex md:flex-row flex-col -mx-4 my-4 flex-wrap w-56 lg:w-auto">
                 <div class="px-4 mb-4">
