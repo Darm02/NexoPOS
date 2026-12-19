@@ -323,17 +323,41 @@ class UnitCrud extends CrudService
     public function getColumns(): array
     {
         return CrudTable::columns(
-            CrudTable::column( 
-                identifier: 'name', 
+            CrudTable::column(
                 label: __( 'Name' ),
-                sort: false
+                identifier: 'name',
+                sort: true,
             ),
-            CrudTable::column( 'value', __( 'Value' ) ),
-            CrudTable::column( 'base_unit', __( 'Base Unit' ) ),
-            CrudTable::column( 'assigned_products', __( 'Assigned Products' ) ),
-            CrudTable::column( 'group_name', __( 'Group' ) ),
-            CrudTable::column( 'user_username', __( 'Author' ) ),
-            CrudTable::column( 'created_at', __( 'Created At' ) )
+            CrudTable::column(
+                label: __( 'Value' ),
+                identifier: 'value',
+                sort: true,
+            ),
+            CrudTable::column(
+                label: __( 'Base Unit' ),
+                identifier: 'base_unit',
+                sort: true,
+            ),
+            CrudTable::column(
+                label: __( 'Assigned Products' ),
+                identifier: 'assigned_products',
+                sort: true,
+            ),
+            CrudTable::column(
+                label: __( 'Group' ),
+                identifier: 'group_name',
+                sort: true,
+            ),
+            CrudTable::column(
+                label: __( 'Author' ),
+                identifier: 'user_username',
+                sort: true,
+            ),
+            CrudTable::column(
+                label: __( 'Created At' ),
+                identifier: 'created_at',
+                sort: true,
+            ),
         );
     }
 
