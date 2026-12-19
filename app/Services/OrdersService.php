@@ -112,6 +112,8 @@ class OrdersService
 
         $customer = $this->__customerIsDefined( $fields );
 
+        $this->__checkSubmittedValues( $fields );
+
         /**
          * Building the products. This ensure to links the orinal
          * products alongs with cogs and other details.
@@ -951,6 +953,30 @@ class OrdersService
     }
 
     /**
+     * Refuses values no order can have, before any calculation uses them.
+     *
+     * @throws NotAllowedException
+     */
+    private function __checkSubmittedValues( array $fields ): void
+    {
+        if ( floatval( $fields[ 'shipping' ] ?? 0 ) < 0 ) {
+            throw new NotAllowedException( __( 'The shipping fees cannot be negative.' ) );
+        }
+
+        collect( $fields[ 'products' ] ?? [] )->each( fn( $product ) => $this->__checkProductQuantity( $product ) );
+    }
+
+    /**
+     * @throws NotAllowedException
+     */
+    private function __checkProductQuantity( array $product ): void
+    {
+        if ( floatval( $product[ 'quantity' ] ?? 0 ) <= 0 ) {
+            throw new NotAllowedException( __( 'The quantity of every product must be greater than zero.' ) );
+        }
+    }
+
+    /**
      * A payment can be zero, but never negative: a negative value would
      * add money to the customer account instead of taking it.
      *
@@ -1327,6 +1353,14 @@ class OrdersService
                 } );
 
                 $productUnitQuantity = ProductUnitQuantity::findOrFail( $orderProduct[ 'unit_quantity_id' ] );
+
+                /**
+                 * The unit quantity holds the price and the stock, it
+                 * can't be borrowed from another product.
+                 */
+                if ( (int) $productUnitQuantity->product_id !== (int) $product->id ) {
+                    throw new NotAllowedException( __( 'The selected unit doesn\'t belong to the product.' ) );
+                }
             }
 
             $orderProduct = $this->__buildOrderProduct(
@@ -2238,6 +2272,8 @@ class OrdersService
      */
     public function addProducts( Order $order, array $products ): array
     {
+        collect( $products )->each( fn( $product ) => $this->__checkProductQuantity( $product ) );
+
         $products = $this->__checkProductStock( collect( $products ), $order );
 
         /**
