@@ -13,7 +13,6 @@ Route::middleware( NsRestrictMiddleware::arguments( 'nexopos.read.products' ) )-
 
     // @deprecated
     Route::get( 'products/{identifier}/refresh-prices', [ ProductsController::class, 'refreshPrices' ] );
-    Route::get( 'products/{identifier}/reset', [ ProductsController::class, 'reset' ] );
     Route::get( 'products/{identifier}/history', [ ProductsController::class, 'history' ] );
 
     // @todo duplicate of /products/{identifier}/units/quantities
@@ -34,6 +33,9 @@ Route::middleware( [
     Route::delete( 'products/all/variations', [ ProductsController::class, 'deleteAllVariations' ] );
     Route::delete( 'products/{identifier}/variations/{variation_id}', [ ProductsController::class, 'deleteSingleVariation' ] );
     Route::delete( 'products', [ ProductsController::class, 'deleteAllProducts' ] );
+
+    // removes the stock quantities and history of a product
+    Route::post( 'products/{identifier}/reset', [ ProductsController::class, 'reset' ] );
 } );
 
 Route::post( 'products', [ ProductsController::class, 'saveProduct' ] )->middleware( NsRestrictMiddleware::arguments( 'nexopos.create.products' ) );
