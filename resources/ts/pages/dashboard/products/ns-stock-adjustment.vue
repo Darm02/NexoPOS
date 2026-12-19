@@ -31,6 +31,10 @@ export default {
     methods: {
         __,
         nsCurrency,
+        searchNow() {
+            clearTimeout( this.timeout );
+            this.searchProduct( this.search );
+        },
         searchProduct( argument ) {
             if ( argument.length > 0 ) {
                 nsHttpClient.post( '/api/procurements/products/search-procurement-product', { argument })
@@ -420,8 +424,8 @@ export default {
             <input v-model="title" type="text" class="p-2 flex-auto outline-hidden" :placeholder="__( 'Adjustment title (optional)' )">
         </div>
         <div class="input-field flex border-2 input-group rounded">
-            <input @keyup.esc="closeSearch()" ref="searchField" v-model="search" type="text" class="p-2 flex-auto outline-hidden">
-            <button class="px-3 py-2 rounded-none">{{ __( 'Search' ) }}</button>
+            <input @keyup.esc="closeSearch()" ref="searchField" v-model="search" type="text" @keyup.enter="searchNow()" placeholder="Escriba el nombre o el SKU del producto" class="p-2 flex-auto outline-hidden">
+            <button type="button" @click="searchNow()" class="px-3 py-2 rounded-none" style="background:#1d4ed8;color:#fff;cursor:pointer">{{ __( 'Search' ) }}</button>
         </div>
         <div class="h-0" v-if="suggestions.length > 0">
             <div class="">

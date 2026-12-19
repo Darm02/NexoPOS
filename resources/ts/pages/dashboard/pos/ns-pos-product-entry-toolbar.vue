@@ -33,7 +33,7 @@
 				<i class="las la-barcode"></i>
 			</button>
 		</div>
-		<input ref="search" v-model="barcode" type="text" :aria-label="__('Barcode')"
+		<input ref="search" v-model="barcode" type="text" :aria-label="__('Barcode')" @keyup.enter="enviarCodigo()" placeholder="Escanee o escriba el código y presione Enter"
 			class="min-w-0 flex-auto bg-input-background text-fontcolor outline-hidden px-2" />
 		<div class="ns-button">
 			<button v-if="showPinnedProducts" type="button" @click="openPinnedProducts()"
@@ -73,9 +73,11 @@ export default {
 		};
 	},
 	watch: {
-		barcode() {
-			if (this.options.ns_pos_force_autofocus) {
-				clearTimeout(this.searchTimeout);
+		barcode(nuevo, anterior) {
+			if (!anterior) this.inicioCodigo = Date.now();
+			clearTimeout(this.searchTimeout);
+			const msPorTecla = (Date.now() - this.inicioCodigo) / Math.max(nuevo.length - 1, 1);
+			if (this.options.ns_pos_force_autofocus && nuevo.length >= 4 && msPorTecla < 60) {
 				this.searchTimeout = setTimeout(() => this.submitSearch(this.barcode), 200);
 			}
 		}
@@ -168,8 +170,13 @@ export default {
 			}
 			return product;
 		},
+		enviarCodigo() {
+			clearTimeout(this.searchTimeout);
+			this.submitSearch(this.barcode);
+		},
 		submitSearch(value) {
 			if (!value.length) return;
+			this.barcode = '';
 			const url = nsHooks.applyFilters(
 				'ns-pos-submit-search-url',
 				`/api/pos/catalog/products/barcode/${value}`,
@@ -177,7 +184,6 @@ export default {
 			);
 			nsHttpClient.get(url).subscribe({
 				next: async (result) => {
-					this.barcode = '';
 					try {
 						POS.addToCart(await this.resolveBarcodeProduct(result));
 					} catch (error) {
@@ -185,7 +191,6 @@ export default {
 					}
 				},
 				error: (error) => {
-					this.barcode = '';
 					nsSnackBar.error(error.message);
 				}
 			});

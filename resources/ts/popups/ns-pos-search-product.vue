@@ -9,22 +9,26 @@
         <div class="flex-auto overflow-hidden flex flex-col">
             <div class="p-2 border-b ns-box-body">
                 <div class="flex input-group info border-2 rounded overflow-hidden">
-                    <input @keyup.enter="search()" v-model="searchValue" ref="searchField" type="text" class="p-2  outline-hidden flex-auto text-font">
+                    <input @keyup.enter="search()" v-model="searchValue" ref="searchField" type="text" placeholder="Nombre de la prenda o SKU" class="p-2  outline-hidden flex-auto text-font">
                     <button @click="search()" class="px-2">{{ __( 'Search' ) }}</button>
                 </div>
             </div>
             <div class="overflow-y-auto ns-scrollbar flex-auto relative">
                 <ul class="ns-vertical-menu">
-                    <li v-for="product of products" :key="product.id" @click="addToCart( product )" class="cursor-pointer p-2 flex justify-between border-b">
-                        <div class="">
-                            <h2 class="text-fontcolor">{{ product.name }}</h2>
-                            <small class="text-soft-secondary text-xs">{{ product.category.name }}</small>
+                    <li v-for="product of products" :key="product.id" @click="addToCart( product )" class="cursor-pointer p-2 flex items-center gap-3 border-b">
+                        <div class="w-14 h-14 shrink-0 rounded overflow-hidden flex items-center justify-center border">
+                            <img v-if="foto( product )" :src="foto( product )" :alt="product.name" class="w-full h-full object-cover">
+                            <i v-else class="las la-tshirt text-2xl text-fontcolor"></i>
                         </div>
-                        <div></div>
+                        <div class="flex-auto min-w-0">
+                            <h2 class="text-fontcolor">{{ product.name }}</h2>
+                            <small class="text-fontcolor text-xs">{{ detalle( product ) }}</small>
+                        </div>
+                        <div class="shrink-0 font-semibold text-fontcolor">{{ precio( product ) }}</div>
                     </li>
                 </ul>
                 <ul v-if="products.length === 0">
-                    <li class="text-fontcolor text-center p-2">{{ __( 'There is nothing to display. Have you started the search ?' ) }}</li>
+                    <li class="text-fontcolor text-center p-2">Escriba para buscar</li>
                 </ul>
                 <div v-if="isLoading" class="absolute h-full w-full flex items-center justify-center z-10 top-0" style="background: rgb(187 203 214 / 29%)">
                     <ns-spinner></ns-spinner>
@@ -78,6 +82,24 @@ export default {
         
         popupCloser,
         popupResolver,
+
+        foto( product ) {
+            const fotos = product.galleries || [];
+            const principal = fotos.find( item => item.featured ) || fotos[0];
+            return principal ? principal.url : null;
+        },
+
+        detalle( product ) {
+            const talla = /Talla:\s*(.+?)\.(\s|$)/.exec( product.description || '' );
+            const stock = ( product.unit_quantities || [] ).reduce( ( suma, item ) => suma + Number( item.quantity ), 0 );
+            const quedan = stock <= 0 ? 'Sin stock' : ( stock === 1 ? 'Queda 1' : 'Quedan ' + stock );
+            return [ talla ? 'Talla ' + talla[1] : null, product.sku, quedan ].filter( Boolean ).join( ' · ' );
+        },
+
+        precio( product ) {
+            const unidad = ( product.unit_quantities || [] )[0];
+            return unidad ? Number( unidad.sale_price_gross ).toLocaleString( 'es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 } ) : '';
+        },
 
         addToCart( product ) {
             this.popup.close();
