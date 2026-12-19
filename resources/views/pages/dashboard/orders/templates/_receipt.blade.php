@@ -10,7 +10,7 @@ $pos_vat          =   $order->settings?->where( 'key', 'ns_pos_vat' )->first()?-
  * Font scaling: the declared width is divided by the scale so the
  * zoomed receipt keeps the same footprint while fonts grow/shrink.
  */
-$fontScale         =   (int) ns()->option->get( 'ns_invoice_receipt_font_scale', 100 );
+$fontScale         =   min( 200, max( 70, (int) ns()->option->get( 'ns_invoice_receipt_font_scale', 100 ) ) );
 ?>
 <style>
     .ns-receipt-document {
@@ -40,10 +40,10 @@ $fontScale         =   (int) ns()->option->get( 'ns_invoice_receipt_font_scale',
         <div class="p-2 border-b border-gray-700">
             <div class="flex flex-wrap -mx-2 text-sm">
                 <div class="px-2 w-1/2">
-                    {!! nl2br( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_a', $order ) ) !!}
+                    {!! nl2br( e( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_a', $order ) ) ) !!}
                 </div>
                 <div class="px-2 w-1/2">
-                    {!! nl2br( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_b', $order ) ) !!}
+                    {!! nl2br( e( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_b', $order ) ) ) !!}
                 </div>
             </div>
         </div>
