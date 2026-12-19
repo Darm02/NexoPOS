@@ -21,6 +21,15 @@ class ThrottleMiddelware extends ThrottleRequests
     public function handle( $request, Closure $next, $maxAttempts = 60, $decayMinutes = 1, $prefix = '' ): Response
     {
         if ( ! in_array( strtolower( app()->environment() ), [ 'local', 'testing', 'development' ] ) ) {
+            /**
+             * The "api" keyword resolves to the configurable API rate limit.
+             * It's read here as the middleware groups are declared before
+             * the configuration is loaded.
+             */
+            if ( $maxAttempts === 'api' ) {
+                $maxAttempts = (int) config( 'nexopos.api_rate_limit', 600 );
+            }
+
             if ( is_string( $maxAttempts )
                 && func_num_args() === 3
                 && ! is_null( $limiter = $this->limiter->limiter( $maxAttempts ) ) ) {

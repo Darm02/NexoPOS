@@ -13,6 +13,16 @@ return [
 
     /**
      * --------------------------------------------------------------------
+     *  API Rate Limit
+     * --------------------------------------------------------------------
+     *
+     * Number of API requests a user can perform per minute. A busy POS
+     * terminal easily goes over a few dozen requests per minute.
+     */
+    'api_rate_limit' => env( 'NS_API_RATE_LIMIT', 600 ),
+
+    /**
+     * --------------------------------------------------------------------
      *  Supported Languages
      * --------------------------------------------------------------------
      *

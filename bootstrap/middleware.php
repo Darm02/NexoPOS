@@ -73,5 +73,5 @@ $middleware->group( 'web', [
 $middleware->group( 'api', [
     EnsureFrontendRequestsAreStateful::class,
     LoadLangMiddleware::class,
-    ThrottleMiddelware::class . ':80,1',
+    ThrottleMiddelware::class . ':api,1',
 ] );
