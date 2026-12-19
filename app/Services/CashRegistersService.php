@@ -17,119 +17,125 @@ class CashRegistersService
 {
     public function openRegister( Register $register, $amount, $description )
     {
-        if ( $register->status !== Register::STATUS_CLOSED ) {
-            throw new NotAllowedException(
-                sprintf(
-                    __( 'Unable to open "%s", as it\'s not closed.' ),
-                    $register->name
-                )
-            );
-        }
+        return DB::transaction( function () use ( $register, $amount, $description ) {
+            if ( $register->status !== Register::STATUS_CLOSED ) {
+                throw new NotAllowedException(
+                    sprintf(
+                        __( 'Unable to open "%s", as it\'s not closed.' ),
+                        $register->name
+                    )
+                );
+            }
 
-        $register->status = Register::STATUS_OPENED;
-        $register->used_by = Auth::id();
-        $register->save();
+            $register->status = Register::STATUS_OPENED;
+            $register->used_by = Auth::id();
+            $register->save();
 
-        $registerHistory = new RegisterHistory;
-        $registerHistory->register_id = $register->id;
-        $registerHistory->action = RegisterHistory::ACTION_OPENING;
-        $registerHistory->author_id = Auth::id();
-        $registerHistory->description = $description;
-        $registerHistory->balance_before = $register->balance;
-        $registerHistory->value = $amount;
-        $registerHistory->balance_after = ns()->currency->define( $register->balance )->additionateBy( $amount )->toFloat();
-        $registerHistory->save();
+            $registerHistory = new RegisterHistory;
+            $registerHistory->register_id = $register->id;
+            $registerHistory->action = RegisterHistory::ACTION_OPENING;
+            $registerHistory->author_id = Auth::id();
+            $registerHistory->description = $description;
+            $registerHistory->balance_before = $register->balance;
+            $registerHistory->value = $amount;
+            $registerHistory->balance_after = ns()->currency->define( $register->balance )->additionateBy( $amount )->toFloat();
+            $registerHistory->save();
 
-        return [
-            'status' => 'success',
-            'message' => __( 'The register has been successfully opened' ),
-            'data' => [
-                'register' => $register,
-                'history' => $registerHistory,
-            ],
-        ];
+            return [
+                'status' => 'success',
+                'message' => __( 'The register has been successfully opened' ),
+                'data' => [
+                    'register' => $register,
+                    'history' => $registerHistory,
+                ],
+            ];
+        } );
     }
 
     public function closeRegister( Register $register, $amount, $description )
     {
-        $this->ensureRegisterOwner( $register );
+        return DB::transaction( function () use ( $register, $amount, $description ) {
+            $this->ensureRegisterOwner( $register );
 
-        if ( $register->status !== Register::STATUS_OPENED ) {
-            throw new NotAllowedException(
-                sprintf(
-                    __( 'Unable to open "%s" *, as it\'s not opened.' ),
-                    $register->name
-                )
-            );
-        }
+            if ( $register->status !== Register::STATUS_OPENED ) {
+                throw new NotAllowedException(
+                    sprintf(
+                        __( 'Unable to open "%s" *, as it\'s not opened.' ),
+                        $register->name
+                    )
+                );
+            }
 
-        if ( ns()->currency->getRaw( $register->balance ) === ns()->currency->getRaw( $amount ) ) {
-            $diffType = 'unchanged';
-        } else {
-            $diffType = ns()->currency->getRaw( $register->balance ) < ns()->currency->getRaw( $amount ) ? 'positive' : 'negative';
-        }
+            if ( ns()->currency->getRaw( $register->balance ) === ns()->currency->getRaw( $amount ) ) {
+                $diffType = 'unchanged';
+            } else {
+                $diffType = ns()->currency->getRaw( $register->balance ) < ns()->currency->getRaw( $amount ) ? 'positive' : 'negative';
+            }
 
-        $registerHistory = new RegisterHistory;
-        $registerHistory->register_id = $register->id;
-        $registerHistory->action = RegisterHistory::ACTION_CLOSING;
-        $registerHistory->transaction_type = $diffType;
-        $registerHistory->balance_after = ns()->currency->define( $register->balance )->subtractBy( $amount )->toFloat();
-        $registerHistory->value = ns()->currency->define( $amount )->toFloat();
-        $registerHistory->balance_before = $register->balance;
-        $registerHistory->author_id = Auth::id();
-        $registerHistory->description = $description;
-        $registerHistory->save();
+            $registerHistory = new RegisterHistory;
+            $registerHistory->register_id = $register->id;
+            $registerHistory->action = RegisterHistory::ACTION_CLOSING;
+            $registerHistory->transaction_type = $diffType;
+            $registerHistory->balance_after = ns()->currency->define( $register->balance )->subtractBy( $amount )->toFloat();
+            $registerHistory->value = ns()->currency->define( $amount )->toFloat();
+            $registerHistory->balance_before = $register->balance;
+            $registerHistory->author_id = Auth::id();
+            $registerHistory->description = $description;
+            $registerHistory->save();
 
-        $register->status = Register::STATUS_CLOSED;
-        $register->used_by = null;
-        $register->balance = 0;
-        $register->save();
+            $register->status = Register::STATUS_CLOSED;
+            $register->used_by = null;
+            $register->balance = 0;
+            $register->save();
 
-        return [
-            'status' => 'success',
-            'message' => __( 'The register has been successfully closed' ),
-            'data' => [
-                'register' => $register,
-                'history' => $registerHistory,
-            ],
-        ];
+            return [
+                'status' => 'success',
+                'message' => __( 'The register has been successfully closed' ),
+                'data' => [
+                    'register' => $register,
+                    'history' => $registerHistory,
+                ],
+            ];
+        } );
     }
 
     public function cashIng( Register $register, float $amount, ?string $description ): array
     {
-        $this->ensureRegisterOwner( $register );
+        return DB::transaction( function () use ( $register, $amount, $description ) {
+            $this->ensureRegisterOwner( $register );
 
-        if ( $register->status !== Register::STATUS_OPENED ) {
-            throw new NotAllowedException(
-                sprintf(
-                    __( 'Unable to cashing on "%s" *, as it\'s not opened.' ),
-                    $register->name
-                )
-            );
-        }
+            if ( $register->status !== Register::STATUS_OPENED ) {
+                throw new NotAllowedException(
+                    sprintf(
+                        __( 'Unable to cashing on "%s" *, as it\'s not opened.' ),
+                        $register->name
+                    )
+                );
+            }
 
-        if ( $amount <= 0 ) {
-            throw new NotAllowedException( __( 'The provided amount is not allowed. The amount should be greater than "0". ' ) );
-        }
+            if ( $amount <= 0 ) {
+                throw new NotAllowedException( __( 'The provided amount is not allowed. The amount should be greater than "0". ' ) );
+            }
 
-        $registerHistory = new RegisterHistory;
-        $registerHistory->register_id = $register->id;
-        $registerHistory->action = RegisterHistory::ACTION_CASHING;
-        $registerHistory->author_id = Auth::id();
-        $registerHistory->description = $description;
-        $registerHistory->balance_before = $register->balance;
-        $registerHistory->value = ns()->currency->define( $amount )->toFloat();
-        $registerHistory->balance_after = ns()->currency->define( $register->balance )->additionateBy( $amount )->toFloat();
-        $registerHistory->save();
+            $registerHistory = new RegisterHistory;
+            $registerHistory->register_id = $register->id;
+            $registerHistory->action = RegisterHistory::ACTION_CASHING;
+            $registerHistory->author_id = Auth::id();
+            $registerHistory->description = $description;
+            $registerHistory->balance_before = $register->balance;
+            $registerHistory->value = ns()->currency->define( $amount )->toFloat();
+            $registerHistory->balance_after = ns()->currency->define( $register->balance )->additionateBy( $amount )->toFloat();
+            $registerHistory->save();
 
-        return [
-            'status' => 'success',
-            'message' => __( 'The cash has successfully been stored' ),
-            'data' => [
-                'register' => $register,
-                'history' => $registerHistory,
-            ],
-        ];
+            return [
+                'status' => 'success',
+                'message' => __( 'The cash has successfully been stored' ),
+                'data' => [
+                    'register' => $register,
+                    'history' => $registerHistory,
+                ],
+            ];
+        } );
     }
 
     public function saveOrderPayment( OrderPayment $orderPayment )
@@ -206,48 +212,50 @@ class CashRegistersService
 
     public function cashOut( Register $register, float $amount, ?string $description ): array
     {
-        $this->ensureRegisterOwner( $register );
+        return DB::transaction( function () use ( $register, $amount, $description ) {
+            $this->ensureRegisterOwner( $register );
 
-        if ( $register->status !== Register::STATUS_OPENED ) {
-            throw new NotAllowedException(
-                sprintf(
-                    __( 'Unable to cashout on "%s", as it\'s not opened.' ),
-                    $register->name
-                )
-            );
-        }
+            if ( $register->status !== Register::STATUS_OPENED ) {
+                throw new NotAllowedException(
+                    sprintf(
+                        __( 'Unable to cashout on "%s", as it\'s not opened.' ),
+                        $register->name
+                    )
+                );
+            }
 
-        if ( $register->balance - $amount < 0 ) {
-            throw new NotAllowedException(
-                sprintf(
-                    __( 'Not enough fund to cash out.' ),
-                    $register->name
-                )
-            );
-        }
+            if ( $register->balance - $amount < 0 ) {
+                throw new NotAllowedException(
+                    sprintf(
+                        __( 'Not enough fund to cash out.' ),
+                        $register->name
+                    )
+                );
+            }
 
-        if ( $amount <= 0 ) {
-            throw new NotAllowedException( __( 'The provided amount is not allowed. The amount should be greater than "0". ' ) );
-        }
+            if ( $amount <= 0 ) {
+                throw new NotAllowedException( __( 'The provided amount is not allowed. The amount should be greater than "0". ' ) );
+            }
 
-        $registerHistory = new RegisterHistory;
-        $registerHistory->register_id = $register->id;
-        $registerHistory->action = RegisterHistory::ACTION_CASHOUT;
-        $registerHistory->author_id = Auth::id();
-        $registerHistory->description = $description;
-        $registerHistory->balance_before = ns()->currency->define( $register->balance )->toFloat();
-        $registerHistory->value = ns()->currency->define( $amount )->toFloat();
-        $registerHistory->balance_after = ns()->currency->define( $register->balance )->subtractBy( $amount )->toFloat();
-        $registerHistory->save();
+            $registerHistory = new RegisterHistory;
+            $registerHistory->register_id = $register->id;
+            $registerHistory->action = RegisterHistory::ACTION_CASHOUT;
+            $registerHistory->author_id = Auth::id();
+            $registerHistory->description = $description;
+            $registerHistory->balance_before = ns()->currency->define( $register->balance )->toFloat();
+            $registerHistory->value = ns()->currency->define( $amount )->toFloat();
+            $registerHistory->balance_after = ns()->currency->define( $register->balance )->subtractBy( $amount )->toFloat();
+            $registerHistory->save();
 
-        return [
-            'status' => 'success',
-            'message' => __( 'The cash has successfully been disbursed.' ),
-            'data' => [
-                'register' => $register,
-                'history' => $registerHistory,
-            ],
-        ];
+            return [
+                'status' => 'success',
+                'message' => __( 'The cash has successfully been disbursed.' ),
+                'data' => [
+                    'register' => $register,
+                    'history' => $registerHistory,
+                ],
+            ];
+        } );
     }
 
     private function ensureRegisterOwner( Register $register ): void
@@ -302,6 +310,13 @@ class CashRegistersService
             ->where( 'action', RegisterHistory::ACTION_OPENING )
             ->orderBy( 'id', 'desc' )
             ->first();
+
+        if ( ! $lastOpeningAction instanceof RegisterHistory ) {
+            return [
+                'status' => 'failed',
+                'message' => __( 'The register doesn\'t have an history.' ),
+            ];
+        }
 
         $totalInActions = RegisterHistory::whereIn(
             'action', RegisterHistory::IN_ACTIONS
@@ -434,6 +449,14 @@ class CashRegistersService
             $history = $register->history()
                 ->where( 'action', RegisterHistory::ACTION_OPENING )
                 ->orderBy( 'id', 'desc' )->first();
+
+            /**
+             * A register can be marked as opened without any opening
+             * record. We leave the figures at zero in that case.
+             */
+            if ( ! $history instanceof RegisterHistory ) {
+                return $register;
+            }
 
             $register->opening_balance = $history->value;
 

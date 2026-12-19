@@ -74,6 +74,11 @@ class CashRegistersController extends DashboardController
      */
     public function performAction( Request $request, $action, Register $register )
     {
+        $request->validate( [
+            'amount' => 'required|numeric|min:0',
+            'description' => 'nullable|string',
+        ] );
+
         if ( $action === 'open' ) {
             return $this->registersService->openRegister(
                 $register,
