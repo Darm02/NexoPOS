@@ -1920,6 +1920,8 @@ class OrdersService
          * Validate every product before starting the refund so we don't
          * end up with a partial refund if one of the products is invalid.
          */
+        $requestedQuantities = [];
+
         foreach ( $fields[ 'products' ] as $product ) {
             $orderProduct = OrderProduct::find( $product[ 'id' ] );
 
@@ -1927,6 +1929,13 @@ class OrdersService
                 throw new NotFoundException( sprintf(
                     __( 'Unable to find the order product with the provided identifier: %s' ),
                     $product[ 'id' ]
+                ) );
+            }
+
+            if ( (int) $orderProduct->order_id !== (int) $order->id ) {
+                throw new NotAllowedException( sprintf(
+                    __( 'The product "%s" doesn\'t belong to this order.' ),
+                    $orderProduct->name
                 ) );
             }
 
@@ -1939,7 +1948,14 @@ class OrdersService
                 ) );
             }
 
-            if ( $refundQuantity > $orderProduct->quantity ) {
+            /**
+             * The same line can be listed more than once, for instance to
+             * return some units as damaged and others as good.
+             */
+            $requestedQuantities[ $orderProduct->id ] = ( $requestedQuantities[ $orderProduct->id ] ?? 0 ) + $refundQuantity;
+            $refundQuantity = $requestedQuantities[ $orderProduct->id ];
+
+            if ( round( $refundQuantity, 5 ) > round( (float) $orderProduct->quantity, 5 ) ) {
                 throw new NotAllowedException( sprintf(
                     __( 'The refund quantity (%s) for "%s" exceeds the remaining refundable quantity (%s).' ),
                     $refundQuantity,
