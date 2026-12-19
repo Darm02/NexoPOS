@@ -2338,6 +2338,7 @@
     "The quantity for \"%s\" must be a number equal to or greater than zero.": "La cantidad de \"%s\" debe ser un número igual o mayor que cero.",
     "The quantity for \"%s\" must be greater than zero.": "La cantidad de \"%s\" debe ser mayor que cero.",
     "The Symbolic Links to the public directory is missing. Your medias might be broken and not display.": "Faltan los enlaces simbólicos al directorio público. Es posible que sus medios estén rotos y no se muestren.",
+    "The unit group has been deleted.": "El grupo de unidades ha sido eliminado.",
     "The unit selected for \"%s\" doesn't belong to the product.": "La unidad elegida para \"%s\" no pertenece al producto.",
     "The URL has been copied.": "The URL has been copied.",
     "The Unit Group has been created.": "Se ha creado el Grupo de Unidades.",

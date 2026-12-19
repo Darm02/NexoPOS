@@ -298,6 +298,25 @@ class UnitService
         )->multipliedBy( $to->value )->toFloat();
     }
 
+    /**
+     * The model refuses to delete a group which still has units.
+     */
+    public function deleteGroup( $id )
+    {
+        $group = UnitGroup::find( $id );
+
+        if ( ! $group instanceof UnitGroup ) {
+            throw new NotFoundException( __( 'Unable to find the unit group to which this unit is attached.' ) );
+        }
+
+        $group->delete();
+
+        return [
+            'status' => 'success',
+            'message' => __( 'The unit group has been deleted.' ),
+        ];
+    }
+
     public function deleteUnit( $id )
     {
         /**

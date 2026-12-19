@@ -52,7 +52,7 @@ class UnitsController extends DashboardController
 
     public function deleteUnitGroup( $id )
     {
-        return $this->unitService->deleteCategory( $id );
+        return $this->unitService->deleteGroup( $id );
     }
 
     public function deleteUnit( $id )
