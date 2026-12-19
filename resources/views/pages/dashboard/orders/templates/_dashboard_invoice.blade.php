@@ -3,7 +3,7 @@
     <div>
         @include( Hook::filter( 'ns-dashboard-header-file', '../common/dashboard-header' ) )
         <div id="dashboard-content" class="px-4">
-            <div class="page-inner-header mb-4">
+            <div v-pre class="page-inner-header mb-4">
                 <h3 class="text-2xl text-fontcolor font-bold">{{ __( 'Invoice' ) }} — {{ $order->code }}</h3>
                 <p class="text-fontcolor-soft">{{ __( 'Order invoice' ) }}</p>
             </div>
@@ -14,7 +14,10 @@
                         <i class="las la-print"></i> {{ __( 'Print' ) }}
                     </ns-link>
                 </div>
-                @include( Hook::filter( 'ns-web-invoice-template', 'pages.dashboard.orders.templates._invoice', $order ) )
+                {{-- v-pre: the document contains user data, Vue must not compile it --}}
+                <div v-pre>
+                    @include( Hook::filter( 'ns-web-invoice-template', 'pages.dashboard.orders.templates._invoice', $order ) )
+                </div>
             </div>
         </div>
     </div>

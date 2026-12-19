@@ -10,7 +10,8 @@
 </div>
 <script type="text/x-template" id="ns-procurement-invoice">
 <div class="p-4 shadow ns-box">
-    <div id="printable-container">
+    {{-- v-pre: Vue must not compile the user data displayed here --}}
+    <div id="printable-container" v-pre>
 
         <div class="my-4 flex justify-between">
             <div>
