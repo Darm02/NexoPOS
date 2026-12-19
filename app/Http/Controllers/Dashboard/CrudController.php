@@ -19,7 +19,9 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use TorMorten\Eventy\Facades\Events as Hook;
 
@@ -390,7 +392,7 @@ class CrudController extends DashboardController
 
         foreach ( $entries[ 'data' ] as $rowIndex => $entry ) {
             foreach ( $columns as $columnName => $column ) {
-                $sheet->setCellValue( $sheetColumns[ $totalColumns ] . ( $rowIndex + 2 ), strip_tags( $entry->$columnName ) );
+                $this->setExportedValue( $sheet, $sheetColumns[ $totalColumns ] . ( $rowIndex + 2 ), strip_tags( (string) $entry->$columnName ) );
                 $totalColumns++;
             }
             $totalColumns = 0;
@@ -434,6 +436,24 @@ class CrudController extends DashboardController
         return [
             'url' => route( 'ns.dashboard.crud-download', compact( 'hash' ) ),
         ];
+    }
+
+    /**
+     * Spreadsheet software runs the values starting with these characters
+     * as formulas. Such values are exported as text, except for plain
+     * numbers and amounts.
+     */
+    private function setExportedValue( Worksheet $sheet, string $cell, string $value ): void
+    {
+        $isFormula = preg_match( '/^[=+\-@\t\r]/', $value ) === 1
+            && ! is_numeric( $value )
+            && preg_match( '/^[+\-]\s*(?:\p{Sc}|[A-Z]{3}(?![A-Z0-9]))?\s*\d[\d.,\s]*(?:\p{Sc}|[A-Z]{3})?$/u', $value ) !== 1;
+
+        if ( $isFormula ) {
+            $sheet->setCellValueExplicit( $cell, "'" . $value, DataType::TYPE_STRING );
+        } else {
+            $sheet->setCellValue( $cell, $value );
+        }
     }
 
     public function downloadSavedFile( $hash )
