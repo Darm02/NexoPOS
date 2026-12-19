@@ -82,6 +82,15 @@ class CashRegisterStaleStateTest extends TestCase
         $this->assertRejected( fn() => $this->service->cashIng( $stale, 50, null ) );
     }
 
+    public function test_closing_an_empty_register_leaves_its_balance_at_zero(): void
+    {
+        $register = $this->openRegister( 0 );
+
+        $this->service->closeRegister( $register, 50, null );
+
+        $this->assertEquals( 0, $register->fresh()->balance );
+    }
+
     private function assertRejected( callable $action ): void
     {
         try {

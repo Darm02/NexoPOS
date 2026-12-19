@@ -87,6 +87,11 @@ class CashRegistersService
             $registerHistory->description = $description;
             $registerHistory->save();
 
+            /**
+             * Saving the history changed the stored balance. Without reloading,
+             * setting it to zero might not be seen as a change on every database.
+             */
+            $register->refresh();
             $register->status = Register::STATUS_CLOSED;
             $register->used_by = null;
             $register->balance = 0;
