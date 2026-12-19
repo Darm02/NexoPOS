@@ -63,6 +63,35 @@ class CashRegisterZReportTest extends TestCase
             ->assertSee( 'This register has never been opened' );
     }
 
+    public function test_category_quantity_adds_every_line(): void
+    {
+        $register = $this->openRegister();
+        $this->sell( $register, [
+            [ 'product_id' => 0, 'name' => 'First service', 'quantity' => 3, 'total_price' => 30 ],
+            [ 'product_id' => 0, 'name' => 'Second service', 'quantity' => 2, 'total_price' => 10 ],
+        ] );
+
+        $report = app( CashRegistersService::class )->getZReport( $register );
+
+        $this->assertEquals( 5, collect( $report->categories )->sum( 'quantity' ) );
+    }
+
+    public function test_products_total_adds_the_products_sold(): void
+    {
+        $register = $this->openRegister();
+        $this->sell( $register, [
+            [ 'product_id' => 0, 'name' => 'First service', 'quantity' => 1, 'total_price' => 31 ],
+            [ 'product_id' => 0, 'name' => 'Second service', 'quantity' => 1, 'total_price' => 12 ],
+        ] );
+
+        $this->zReport( $register )
+            ->assertOk()
+            ->assertSeeInOrder( [
+                'Products total (before order discounts and shipping)',
+                (string) ns()->currency->define( 43 ),
+            ] );
+    }
+
     private function zReport( Register $register )
     {
         return $this->get( '/dashboard/cash-registers/z-report/' . $register->id );

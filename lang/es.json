@@ -3479,5 +3479,7 @@
     "{store_city}: displays the store city.": "{store_city}: ciudad de la tienda.",
     "{store_pobox}: displays the store pobox.": "{store_pobox}: casilla postal de la tienda.",
     "Uncategorized": "Sin categoría",
-    "This register has never been opened, there is nothing to report.": "Esta caja nunca se ha abierto, no hay nada que informar."
+    "This register has never been opened, there is nothing to report.": "Esta caja nunca se ha abierto, no hay nada que informar.",
+    "Total quantity": "Cantidad total",
+    "Products total (before order discounts and shipping)": "Total de productos (sin descontar descuentos del pedido ni sumar envío)"
 }

@@ -580,7 +580,7 @@ class CashRegistersService
                 $categoryId = $category->id ?? 0;
                 $categoryName = $category->name ?? __( 'Uncategorized' );
 
-                if ( ! isset( $categories[ $categoryName ] ) ) {
+                if ( ! isset( $categories[ $categoryId ] ) ) {
                     $categories[ $categoryId ] = [
                         'name' => $categoryName,
                         'quantity' => 0,

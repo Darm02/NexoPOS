@@ -100,7 +100,7 @@
                     @endforeach
                     <tr>
                         <td colspan="2" class="p-2">
-                            {{ __( 'Total' ) }}
+                            {{ __( 'Total quantity' ) }}
                         </td>
                         <td class="p-2 text-right">{{ collect( $categories )->sum( 'quantity' ) }}</td>
                     </tr>
@@ -123,9 +123,9 @@
                     @endforeach
                     <tr>
                         <td colspan="2" class="p-2">
-                            {{ __( 'Total' ) }}
+                            {{ __( 'Products total (before order discounts and shipping)' ) }}
                         </td>
-                        <td class="p-2 text-right">{{ collect( $categories )->sum( 'total_price' ) }}</td>
+                        <td class="p-2 text-right">{{ ns()->currency->define( collect( $products )->sum( 'total_price' ) ) }}</td>
                     </tr>
                 </tbody>
             </table>
