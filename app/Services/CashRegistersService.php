@@ -513,7 +513,7 @@ class CashRegistersService
 
         $payments = OrderPayment::whereIn( 'order_id', $orders->pluck( 'id' ) )
             ->select( 'nexopos_payments_types.identifier', DB::raw( 'SUM(value) as total_amount' ), 'label' )
-            ->groupBy( [ 'identifier', 'label' ] )
+            ->groupBy( [ 'nexopos_payments_types.identifier', 'nexopos_payments_types.label' ] )
             ->join( 'nexopos_payments_types', 'nexopos_payments_types.identifier', '=', 'nexopos_orders_payments.identifier' )
             ->get();
 
