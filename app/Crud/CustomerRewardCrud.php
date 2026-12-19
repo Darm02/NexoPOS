@@ -58,7 +58,7 @@ class CustomerRewardCrud extends CrudService
     protected $permissions = [
         'create' => false,
         'read' => true,
-        'update' => true,
+        'update' => 'nexopos.update.rewards',
         'delete' => false,
     ];
 
