@@ -70,3 +70,4 @@ playwright/.auth/
 
 # Módulo propio incluido en esta rama.
 !modules/KumbrePanel
+kumbre/.env

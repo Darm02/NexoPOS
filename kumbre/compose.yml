@@ -1,0 +1,98 @@
+# NexoPOS en el computador de la tienda: http://localhost:8000
+# Se instala con instalar.ps1, que crea el archivo .env con las claves.
+name: kumbre
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: nexopos
+      MARIADB_USER: nexopos
+      MARIADB_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD en kumbre/.env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD en kumbre/.env}
+      TZ: America/Santiago
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build:
+      context: ..
+      dockerfile: kumbre/Dockerfile
+    image: kumbre-nexopos:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NX_DB_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD en kumbre/.env}
+      NX_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?falta ADMIN_PASSWORD en kumbre/.env}
+      KUMBRE_PUERTO: ${KUMBRE_PUERTO:-8000}
+      KUMBRE_DEMO: ${KUMBRE_DEMO:-0}
+    ports:
+      - "127.0.0.1:${KUMBRE_PUERTO:-8000}:80"
+    volumes:
+      - storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/sign-in"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 180s
+
+  scheduler:
+    image: kumbre-nexopos:local
+    pull_policy: never
+    restart: unless-stopped
+    command: ["scheduler"]
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "grep", "-aq", "schedule:work", "/proc/1/cmdline"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  reverb:
+    image: kumbre-nexopos:local
+    pull_policy: never
+    restart: unless-stopped
+    command: ["reverb"]
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "grep", "-aq", "reverb:start", "/proc/1/cmdline"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    image: kumbre-nexopos:local
+    pull_policy: never
+    restart: unless-stopped
+    command: ["worker"]
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "grep", "-aq", "queue:listen", "/proc/1/cmdline"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  dbdata:
+  storage:
