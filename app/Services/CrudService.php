@@ -1167,7 +1167,11 @@ class CrudService
                 ) );
             }
 
-            $cannotSort = ! $isDeclared || ( ( $columns[ $active ]['sort'] ?? true ) === false );
+            /**
+             * Columns are declared either with CrudTable::column (sort)
+             * or as plain arrays ($sort).
+             */
+            $cannotSort = ( $columns[ $active ]['sort'] ?? $columns[ $active ]['$sort'] ?? true ) === false;
 
             /**
              * If for some reason, we're trying to sort
@@ -1383,7 +1387,7 @@ class CrudService
      */
     public function getExtractedForm( $entry = null, $multiEntry = false )
     {
-        $form = $this->getForm();
+        $form = $this->getForm( $entry );
 
         $final = [];
 
