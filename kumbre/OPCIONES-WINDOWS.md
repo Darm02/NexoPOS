@@ -26,8 +26,8 @@ Revisado el 18/12/2026 en las páginas de descarga. **Ninguna se ha probado toda
 - Es el más completo y el que tiene más pantallas.
 
 ## 4. NexoPOS
-- Instrucciones en [LEEME-WINDOWS.md](LEEME-WINDOWS.md). Requiere Docker Desktop.
-- Para probar: `.\instalar.ps1 -Demo` (30 prendas de ejemplo).
+- Instrucciones en [LEEME-WINDOWS.md](LEEME-WINDOWS.md). No requiere Docker: el paquete `Kumbre-Windows.zip` trae todo.
+- Para probar: doble clic en `Instalar-de-prueba.cmd` (30 prendas de ejemplo).
 
 ## Qué probar en cada una
 Anotar Sí, No o una observación.

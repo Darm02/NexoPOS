@@ -1,4 +1,2 @@
 # El contenedor no arranca si Git en Windows convierte estos archivos a CRLF.
-kumbre/**/*.sh text eol=lf
-kumbre/**/*.conf text eol=lf
-kumbre/**/*.ini text eol=lf
+kumbre/**/*.cmd text eol=crlf
