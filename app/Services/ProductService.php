@@ -2135,8 +2135,11 @@ class ProductService
          * @todo this should be skippable if the user has enabled decimal quantity
          */
         if ( $from->value < $to->value ) {
-            $totalPossibleSlots = floor( ( $from->value * $quantity ) / $to->value );
-            $quantity = $totalPossibleSlots * $to->value;
+            // Rounded first, so a float such as 0.9999999 still counts as one.
+            $totalPossibleSlots = floor( round( ( $from->value * $quantity ) / $to->value, 5 ) );
+
+            // Expressed back in the source unit, as that's what leaves the stock.
+            $quantity = round( ( $totalPossibleSlots * $to->value ) / $from->value, 5 );
         }
 
         /**
