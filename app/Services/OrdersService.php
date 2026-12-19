@@ -51,6 +51,7 @@ use App\Models\Unit;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection as SupportCollection;
@@ -113,6 +114,8 @@ class OrdersService
         $customer = $this->__customerIsDefined( $fields );
 
         $this->__checkSubmittedValues( $fields );
+
+        $this->__checkSubmittedIds( $fields, $order );
 
         /**
          * Building the products. This ensure to links the orinal
@@ -990,6 +993,52 @@ class OrdersService
     {
         if ( floatval( $product[ 'quantity' ] ?? 0 ) <= 0 ) {
             throw new NotAllowedException( __( 'The quantity of every product must be greater than zero.' ) );
+        }
+    }
+
+    /**
+     * The submitted ids are used to update existing records, therefore
+     * they must all belong to the edited order. A new order has no records.
+     *
+     * @throws NotAllowedException
+     */
+    private function __checkSubmittedIds( array $fields, ?Order $order ): void
+    {
+        $this->__checkIdsBelongTo(
+            $fields[ 'products' ] ?? [],
+            $order?->products(),
+            __( 'A product line doesn\'t belong to this order.' )
+        );
+
+        $this->__checkIdsBelongTo(
+            $fields[ 'payments' ] ?? [],
+            $order?->payments(),
+            __( 'A payment doesn\'t belong to this order.' )
+        );
+
+        $this->__checkIdsBelongTo(
+            array_filter( [ $fields[ 'addresses' ][ 'shipping' ] ?? null, $fields[ 'addresses' ][ 'billing' ] ?? null ] ),
+            $order instanceof Order ? OrderAddress::where( 'order_id', $order->id ) : null,
+            __( 'An address doesn\'t belong to this order.' )
+        );
+    }
+
+    /**
+     * @param  array               $records submitted records, those with an id must exist
+     * @param  Relation|Builder|null $owned   records the order owns, null for a new order
+     *
+     * @throws NotAllowedException
+     */
+    private function __checkIdsBelongTo( array $records, Relation|Builder|null $owned, string $message ): void
+    {
+        $ids = collect( $records )->pluck( 'id' )->filter( fn( $id ) => $id !== null )->unique();
+
+        if ( $ids->isEmpty() ) {
+            return;
+        }
+
+        if ( $owned === null || $owned->whereIn( 'id', $ids->all() )->count() !== $ids->count() ) {
+            throw new NotAllowedException( $message );
         }
     }
 
@@ -2312,6 +2361,8 @@ class OrdersService
     public function addProducts( Order $order, array $products ): array
     {
         collect( $products )->each( fn( $product ) => $this->__checkProductQuantity( $product ) );
+
+        $this->__checkIdsBelongTo( $products, $order->products(), __( 'A product line doesn\'t belong to this order.' ) );
 
         $products = $this->__checkProductStock( collect( $products ), $order );
 
