@@ -406,13 +406,16 @@ class CrudController extends DashboardController
          * let's define what will be the output name
          * of the exported file.
          */
-        if ( ! is_dir( storage_path( 'app/public/exports' ) ) ) {
-            mkdir( storage_path( 'app/public/exports' ) );
-        }
+        /**
+         * Exports contain business data: they are kept on the private disk,
+         * under a name that can't be guessed, and are only served through
+         * the authenticated download route.
+         */
+        Storage::disk( 'local' )->makeDirectory( 'exports' );
 
         $dateFormat = Str::slug( ns()->date->toDateTimeString() );
-        $relativePath = 'exports/' . Str::slug( $resource->getLabels()[ 'list_title' ] ) . '-' . $dateFormat . '.csv';
-        $fileName = storage_path( 'app/public/' . $relativePath );
+        $relativePath = 'exports/' . Str::slug( $resource->getLabels()[ 'list_title' ] ) . '-' . $dateFormat . '-' . Str::random( 40 ) . '.csv';
+        $fileName = Storage::disk( 'local' )->path( $relativePath );
 
         /**
          * We'll prepare the writer
@@ -441,8 +444,8 @@ class CrudController extends DashboardController
             throw new NotAllowedException( __( 'This link has expired.' ) );
         }
 
-        if ( Storage::disk( 'public' )->exists( $relativePath ) ) {
-            return Storage::disk( 'public' )->download( $relativePath );
+        if ( Storage::disk( 'local' )->exists( $relativePath ) ) {
+            return Storage::disk( 'local' )->download( $relativePath );
         }
 
         throw new NotFoundException( __( 'The requested file cannot be downloaded or has already been downloaded.' ) );
