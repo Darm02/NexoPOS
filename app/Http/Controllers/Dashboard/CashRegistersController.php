@@ -301,6 +301,8 @@ class CashRegistersController extends DashboardController
 
     public function getRegisterZReport( Register $register )
     {
+        ns()->restrict( 'nexopos.read.registers' );
+
         $data = $this->registersService->getZReport( $register );
 
         /**

@@ -92,6 +92,35 @@ class CashRegisterZReportTest extends TestCase
             ] );
     }
 
+    public function test_report_requires_permission_to_read_registers(): void
+    {
+        $register = $this->openRegister();
+
+        $this->actingAs( $this->createUser() );
+
+        $this->zReport( $register )->assertForbidden();
+    }
+
+    public function test_cashiers_can_read_the_report(): void
+    {
+        $register = $this->openRegister();
+        $cashier = $this->createUser();
+        $cashier->assignRole( Role::STORECASHIER );
+
+        $this->actingAs( $cashier );
+
+        $this->zReport( $register )->assertOk();
+    }
+
+    private function createUser(): User
+    {
+        $user = User::factory()->make( [ 'username' => fake()->unique()->userName(), 'active' => true ] );
+        unset( $user->email_verified_at );
+        User::withoutEvents( fn () => $user->save() );
+
+        return $user;
+    }
+
     private function zReport( Register $register )
     {
         return $this->get( '/dashboard/cash-registers/z-report/' . $register->id );
