@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<module>
+    <namespace>StoreBranding</namespace>
+    <version>1.0</version>
+    <author>David Rangel</author>
+    <name>Store Branding</name>
+    <description>
+        <locale lang="en">Branded sales receipt and thermal ticket, plus four store widgets for the dashboard.</locale>
+        <locale lang="es">Comprobante y recibo térmico con la marca de la tienda, y cuatro widgets para el panel.</locale>
+    </description>
+</module>
