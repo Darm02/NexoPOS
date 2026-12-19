@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Procurement;
+use App\Models\ProcurementProduct;
+use App\Models\ProductUnitQuantity;
+use App\Models\Provider;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+use Tests\Traits\WithAuthentication;
+use Tests\Traits\WithStockFixtures;
+
+class ProcurementSafetyTest extends TestCase
+{
+    use WithAuthentication, WithStockFixtures;
+
+    private function line( ProductUnitQuantity $unitQuantity, mixed $quantity, array $override = [] ): array
+    {
+        return array_merge( [
+            'product_id' => $unitQuantity->product_id,
+            'unit_id' => $unitQuantity->unit_id,
+            'quantity' => $quantity,
+            'purchase_price' => 5,
+            'gross_purchase_price' => 5,
+            'net_purchase_price' => 5,
+            'total_purchase_price' => 5 * (float) $quantity,
+            'tax_group_id' => 0,
+            'tax_type' => 'inclusive',
+            'tax_value' => 0,
+        ], $override );
+    }
+
+    private function payload( array $lines, string $status = Procurement::DELIVERED ): array
+    {
+        return [
+            'name' => 'Safety test',
+            'general' => [
+                'provider_id' => Provider::firstOrFail()->id,
+                'payment_status' => Procurement::PAYMENT_UNPAID,
+                'delivery_status' => $status,
+                'automatic_approval' => 0,
+            ],
+            'products' => $lines,
+        ];
+    }
+
+    private function createProcurement( array $lines, string $status = Procurement::DELIVERED ): TestResponse
+    {
+        return $this->json( 'POST', 'api/procurements', $this->payload( $lines, $status ) );
+    }
+
+    public function test_invalid_lines_are_refused(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 10 );
+        [ $foreignUnit ] = $this->unitsGroupedWithValues( [ 1 ] );
+
+        $lines = [
+            // A zero total gets past the accounting check, which only looks at amounts.
+            'negative quantity' => $this->line( $stock, -50, [ 'total_purchase_price' => 0 ] ),
+            'zero quantity' => $this->line( $stock, 0 ),
+            'text quantity' => $this->line( $stock, 'abc' ),
+            'negative price' => $this->line( $stock, 1, [ 'purchase_price' => -5 ] ),
+            'negative total' => $this->line( $stock, 1, [ 'total_purchase_price' => -5 ] ),
+            'unit of another group' => $this->line( $stock, 1, [ 'unit_id' => $foreignUnit->id ] ),
+        ];
+
+        foreach ( $lines as $label => $line ) {
+            $procurements = Procurement::count();
+
+            $this->assertSame( 403, $this->createProcurement( [ $line ] )->status(), $label );
+            $this->assertSame( 10.0, $this->stockOf( $stock ), $label );
+            $this->assertSame( $procurements, Procurement::count(), $label );
+        }
+    }
+
+    public function test_adding_lines_saves_none_when_one_is_invalid(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 10 );
+        $id = $this->createProcurement( [ $this->line( $stock, 2 ) ], Procurement::PENDING )->assertOk()->json( 'data.procurement.id' );
+
+        $this->json( 'POST', 'api/procurements/' . $id . '/products', [
+            'items' => [ $this->line( $stock, 1 ), $this->line( $stock, -1 ) ],
+        ] )->assertStatus( 403 );
+
+        $this->assertSame( 1, ProcurementProduct::where( 'procurement_id', $id )->count() );
+    }
+
+    public function test_receiving_a_new_unit_of_the_product_group_is_allowed(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 10 );
+        $unit = $this->unitsGroupedWithValues( [ 1, 6 ] )[1];
+        $stock->product->unit_group = $unit->group_id;
+        $stock->product->save();
+
+        $this->createProcurement( [ $this->line( $stock, 3, [ 'unit_id' => $unit->id ] ) ] )->assertOk();
+
+        $this->assertSame( 3.0, (float) ProductUnitQuantity::where( 'product_id', $stock->product_id )->where( 'unit_id', $unit->id )->value( 'quantity' ) );
+    }
+}

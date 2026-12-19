@@ -422,23 +422,17 @@ class ProcurementService
     public function saveProducts( Procurement $procurement, Collection $products )
     {
         /**
+         * Every line is checked before the first one is saved, so an
+         * invalid line doesn't leave the previous ones behind.
+         */
+        $products->each( fn( $procuredProduct ) => $this->checkProcuredLine( $procuredProduct ) );
+
+        /**
          * We'll just make sure to have a reference
          * of all the product that has been procured.
          */
         $procuredProducts = $products->map( function ( $procuredProduct ) use ( $procurement ) {
             $product = Product::find( $procuredProduct[ 'product_id' ] );
-
-            if ( ! $product instanceof Product ) {
-                throw new Exception( sprintf( __( 'Unable to find the product using the provided id "%s"' ), $procuredProduct[ 'product_id' ] ) );
-            }
-
-            if ( $product->stock_management === 'disabled' ) {
-                throw new Exception( sprintf( __( 'Unable to procure the product "%s" as the stock management is disabled.' ), $product->name ) );
-            }
-
-            if ( $product->type === 'grouped' ) {
-                throw new Exception( sprintf( __( 'Unable to procure the product "%s" as it is a grouped product.' ), $product->name ) );
-            }
 
             /**
              * as the id might not always be provided
@@ -481,6 +475,38 @@ class ProcurementService
         } );
 
         return $procuredProducts;
+    }
+
+    /**
+     * Refuses a line which can't be received as submitted.
+     */
+    private function checkProcuredLine( array $line ): void
+    {
+        $product = Product::find( $line[ 'product_id' ] );
+
+        if ( ! $product instanceof Product ) {
+            throw new Exception( sprintf( __( 'Unable to find the product using the provided id "%s"' ), $line[ 'product_id' ] ) );
+        }
+
+        if ( $product->stock_management === 'disabled' ) {
+            throw new Exception( sprintf( __( 'Unable to procure the product "%s" as the stock management is disabled.' ), $product->name ) );
+        }
+
+        if ( $product->type === 'grouped' ) {
+            throw new Exception( sprintf( __( 'Unable to procure the product "%s" as it is a grouped product.' ), $product->name ) );
+        }
+
+        if ( ! is_numeric( $line[ 'quantity' ] ?? null ) || $line[ 'quantity' ] <= 0 ) {
+            throw new NotAllowedException( sprintf( __( 'The quantity for "%s" must be greater than zero.' ), $product->name ) );
+        }
+
+        foreach ( [ 'purchase_price', 'gross_purchase_price', 'net_purchase_price', 'total_purchase_price', 'tax_value' ] as $field ) {
+            if ( isset( $line[ $field ] ) ) {
+                $this->productService->checkCost( $line[ $field ], $product->name );
+            }
+        }
+
+        $this->productService->checkUnitIsAllowed( $product, $line[ 'unit_id' ] ?? null );
     }
 
     /**
