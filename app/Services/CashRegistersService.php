@@ -19,6 +19,8 @@ class CashRegistersService
     public function openRegister( Register $register, $amount, $description )
     {
         return DB::transaction( function () use ( $register, $amount, $description ) {
+            $this->lockRegister( $register );
+
             if ( $register->status !== Register::STATUS_CLOSED ) {
                 throw new NotAllowedException(
                     sprintf(
@@ -56,6 +58,7 @@ class CashRegistersService
     public function closeRegister( Register $register, $amount, $description )
     {
         return DB::transaction( function () use ( $register, $amount, $description ) {
+            $this->lockRegister( $register );
             $this->ensureRegisterOwner( $register );
 
             if ( $register->status !== Register::STATUS_OPENED ) {
@@ -103,6 +106,7 @@ class CashRegistersService
     public function cashIng( Register $register, float $amount, ?string $description ): array
     {
         return DB::transaction( function () use ( $register, $amount, $description ) {
+            $this->lockRegister( $register );
             $this->ensureRegisterOwner( $register );
 
             if ( $register->status !== Register::STATUS_OPENED ) {
@@ -214,6 +218,7 @@ class CashRegistersService
     public function cashOut( Register $register, float $amount, ?string $description ): array
     {
         return DB::transaction( function () use ( $register, $amount, $description ) {
+            $this->lockRegister( $register );
             $this->ensureRegisterOwner( $register );
 
             if ( $register->status !== Register::STATUS_OPENED ) {
@@ -259,6 +264,17 @@ class CashRegistersService
         } );
     }
 
+    /**
+     * Reloads the register and locks its row until the current transaction
+     * ends, so that two requests can't both act on the same previous state.
+     */
+    private function lockRegister( Register $register ): void
+    {
+        $stored = Register::whereKey( $register->getKey() )->lockForUpdate()->firstOrFail();
+
+        $register->setRawAttributes( $stored->getAttributes(), true );
+    }
+
     private function ensureRegisterOwner( Register $register ): void
     {
         if ( Auth::id() === null || $register->used_by === null || (string) $register->used_by !== (string) Auth::id() ) {
@@ -272,17 +288,19 @@ class CashRegistersService
      */
     public function updateRegisterBalance( RegisterHistory $registerHistory )
     {
-        $register = Register::find( $registerHistory->register_id );
+        DB::transaction( function () use ( $registerHistory ) {
+            $register = Register::whereKey( $registerHistory->register_id )->lockForUpdate()->first();
 
-        if ( $register instanceof Register && $register->status === Register::STATUS_OPENED ) {
-            if ( in_array( $registerHistory->action, RegisterHistory::IN_ACTIONS ) ) {
-                $register->balance += $registerHistory->value;
-            } elseif ( in_array( $registerHistory->action, RegisterHistory::OUT_ACTIONS ) ) {
-                $register->balance -= $registerHistory->value;
+            if ( $register instanceof Register && $register->status === Register::STATUS_OPENED ) {
+                if ( in_array( $registerHistory->action, RegisterHistory::IN_ACTIONS ) ) {
+                    $register->balance += $registerHistory->value;
+                } elseif ( in_array( $registerHistory->action, RegisterHistory::OUT_ACTIONS ) ) {
+                    $register->balance -= $registerHistory->value;
+                }
+
+                $register->save();
             }
-
-            $register->save();
-        }
+        } );
     }
 
     /**
