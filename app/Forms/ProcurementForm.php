@@ -3,9 +3,11 @@
 namespace App\Forms;
 
 use App\Classes\Hook;
+use App\Exceptions\NotAllowedException;
 use App\Models\Procurement;
 use App\Models\Product;
 use App\Services\SettingsPage;
+use Illuminate\Http\Request;
 
 class ProcurementForm extends SettingsPage
 {
@@ -68,5 +70,15 @@ class ProcurementForm extends SettingsPage
                 'general' => include ( dirname( __FILE__ ) . '/procurement/general.php' ),
             ],
         ] );
+    }
+
+    /**
+     * This form only describes the fields used by the interface, its values
+     * are saved elsewhere. The default behaviour would write every submitted
+     * key into the application options.
+     */
+    public function saveForm( Request $request )
+    {
+        throw new NotAllowedException;
     }
 }
