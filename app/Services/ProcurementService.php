@@ -305,46 +305,87 @@ class ProcurementService
     {
         if ( $procurement->delivery_status === 'stocked' ) {
             $procurement->products->each( function ( ProcurementProduct $procurementProduct ) {
-                /**
-                 * We'll handle products that was converted a bit
-                 * differently to ensure converted product inventory is taken in account.
-                 */
-                if ( empty( $procurementProduct->convert_unit_id ) ) {
+                foreach ( $this->getStockToRemove( $procurementProduct ) as $removal ) {
                     $unitQuantity = ProductUnitQuantity::withProduct( $procurementProduct->product_id )
-                        ->withUnit( $procurementProduct->unit_id )
+                        ->withUnit( $removal[ 'unit_id' ] )
                         ->first();
 
-                    $quantity = $procurementProduct->quantity;
-                    $unitName = $procurementProduct->unit->name;
-                } else {
-                    $fromUnit = $procurementProduct->unit;
-                    $toUnit = Unit::find( $procurementProduct->convert_unit_id );
-
-                    $quantity = $this->unitService->getConvertedQuantity(
-                        from: $fromUnit,
-                        to: $toUnit,
-                        quantity: $procurementProduct->quantity
-                    );
-
-                    $unitName = $toUnit->name;
-                    $unitQuantity = ProductUnitQuantity::withProduct( $procurementProduct->product_id )
-                        ->withUnit( $toUnit->id )
-                        ->first();
-                }
-
-                if ( $unitQuantity instanceof ProductUnitQuantity ) {
-                    if ( floatval( $unitQuantity->quantity ) - floatval( $quantity ) < 0 ) {
-                        throw new NotAllowedException(
-                            sprintf(
-                                __( 'Unable to delete the procurement as there is not enough stock remaining for "%s" on unit "%s". This likely means the stock count has changed either with a sale, adjustment after the procurement has been stocked.' ),
-                                $procurementProduct->product->name,
-                                $unitName
-                            )
-                        );
+                    if ( $unitQuantity instanceof ProductUnitQuantity ) {
+                        if ( floatval( $unitQuantity->quantity ) - floatval( $removal[ 'quantity' ] ) < 0 ) {
+                            throw new NotAllowedException(
+                                sprintf(
+                                    __( 'Unable to delete the procurement as there is not enough stock remaining for "%s" on unit "%s". This likely means the stock count has changed either with a sale, adjustment after the procurement has been stocked.' ),
+                                    $procurementProduct->product->name,
+                                    Unit::find( $removal[ 'unit_id' ] )->name
+                                )
+                            );
+                        }
                     }
                 }
             } );
         }
+    }
+
+    /**
+     * Returns the stock a received line added, which is what deleting it takes back.
+     *
+     * @return array<int, array{unit_id: int, quantity: float|int, unit_price: float|int, total_price: float|int}>
+     */
+    private function getStockToRemove( ProcurementProduct $line ): array
+    {
+        if ( empty( $line->convert_unit_id ) ) {
+            return [ [
+                'unit_id' => $line->unit_id,
+                'quantity' => $line->quantity,
+                'unit_price' => $line->purchase_price,
+                'total_price' => $line->total_purchase_price,
+            ] ];
+        }
+
+        $from = Unit::find( $line->unit_id );
+        $to = Unit::find( $line->convert_unit_id );
+
+        $conversion = ProductHistory::where( 'procurement_product_id', $line->id )
+            ->where( 'procurement_id', $line->procurement_id )
+            ->where( 'product_id', $line->product_id );
+
+        $taken = (float) ( clone $conversion )->where( 'operation_type', ProductHistory::ACTION_CONVERT_OUT )->sum( 'quantity' );
+        $added = (float) ( clone $conversion )->where( 'operation_type', ProductHistory::ACTION_CONVERT_IN )->sum( 'quantity' );
+        $loose = 0;
+
+        /**
+         * A conversion only moves whole destination units, the rest stays on the
+         * received unit. Without a usable record, the quantity is converted again.
+         */
+        if ( $added > 0 && $taken <= (float) $line->quantity ) {
+            $loose = $this->currency->define( $line->quantity )->subtractBy( $taken )->toFloat();
+        } else {
+            $added = $this->unitService->getConvertedQuantity( from: $from, to: $to, quantity: $line->quantity );
+        }
+
+        $convertedPrice = $this->unitService->getPurchasePriceFromUnit(
+            purchasePrice: $line->purchase_price,
+            from: $from,
+            to: $to
+        );
+
+        $removals = [ [
+            'unit_id' => $line->convert_unit_id,
+            'quantity' => $added,
+            'unit_price' => $convertedPrice,
+            'total_price' => ns()->currency->define( $convertedPrice )->multipliedBy( $added )->toFloat(),
+        ] ];
+
+        if ( $loose > 0 ) {
+            $removals[] = [
+                'unit_id' => $line->unit_id,
+                'quantity' => $loose,
+                'unit_price' => $line->purchase_price,
+                'total_price' => ns()->currency->define( $line->purchase_price )->multipliedBy( $loose )->toFloat(),
+            ];
+        }
+
+        return $removals;
     }
 
     /**
@@ -800,51 +841,22 @@ class ProcurementService
          * we'll reduce the stock only if the
          * procurement has been stocked.
          */
-        if ( $procurement->delivery_status === 'stocked' ) {
-            /**
-             * if the product wasn't convered into a different unit
-             * then we'll directly perform a stock adjustment on that product.
-             */
-            if ( ! empty( $procurementProduct->convert_unit_id ) ) {
-                $from = Unit::find( $procurementProduct->unit_id );
-                $to = Unit::find( $procurementProduct->convert_unit_id );
-                $convertedQuantityToRemove = $this->unitService->getConvertedQuantity(
-                    from: $from,
-                    to: $to,
-                    quantity: $procurementProduct->quantity
-                );
-
-                $purchasePrice = $this->unitService->getPurchasePriceFromUnit(
-                    purchasePrice: $procurementProduct->purchase_price,
-                    from: $from,
-                    to: $to
-                );
-
-                $this->productService->stockAdjustment( ProductHistory::ACTION_DELETED, [
-                    'total_price' => ns()->currency->define( $purchasePrice )->multipliedBy( $convertedQuantityToRemove )->toFloat(),
-                    'unit_price' => $purchasePrice,
-                    'unit_id' => $procurementProduct->convert_unit_id,
-                    'product_id' => $procurementProduct->product_id,
-                    'quantity' => $convertedQuantityToRemove,
-                    'procurementProduct' => $procurementProduct,
-                ] );
-            } else {
+        DB::transaction( function () use ( $procurementProduct, $procurement ) {
+            if ( $procurement->delivery_status === 'stocked' ) {
                 /**
                  * Record the deletion on the product
                  * history
                  */
-                $this->productService->stockAdjustment( ProductHistory::ACTION_DELETED, [
-                    'total_price' => $procurementProduct->total_purchase_price,
-                    'unit_price' => $procurementProduct->purchase_price,
-                    'unit_id' => $procurementProduct->unit_id,
-                    'product_id' => $procurementProduct->product_id,
-                    'quantity' => $procurementProduct->quantity,
-                    'procurementProduct' => $procurementProduct,
-                ] );
+                foreach ( $this->getStockToRemove( $procurementProduct ) as $removal ) {
+                    $this->productService->stockAdjustment( ProductHistory::ACTION_DELETED, array_merge( $removal, [
+                        'product_id' => $procurementProduct->product_id,
+                        'procurementProduct' => $procurementProduct,
+                    ] ) );
+                }
             }
-        }
 
-        $procurementProduct->delete();
+            $procurementProduct->delete();
+        } );
 
         /**
          * the product has been deleted, so we couldn't pass

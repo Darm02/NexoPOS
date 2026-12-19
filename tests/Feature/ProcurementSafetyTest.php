@@ -6,6 +6,7 @@ use App\Models\Procurement;
 use App\Models\ProcurementProduct;
 use App\Models\ProductUnitQuantity;
 use App\Models\Provider;
+use App\Services\ProductService;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 use Tests\Traits\WithAuthentication;
@@ -162,5 +163,72 @@ class ProcurementSafetyTest extends TestCase
 
         $this->assertSame( 1, ProcurementProduct::where( 'procurement_id', $id )->count() );
         $this->assertSame( 6.0, $this->stockOf( $stock ) );
+    }
+
+    /**
+     * Receives 30 pieces converted to boxes of 12: 2 boxes, and 6 pieces stay loose.
+     *
+     * @return array{0: int, 1: ProductUnitQuantity, 2: ProductUnitQuantity}
+     */
+    private function receiveConvertedProcurement( float $boxesInStock ): array
+    {
+        $product = $this->stockedUnitQuantity( 10 )->product;
+        [ $piece, $box ] = $this->unitsGroupedWithValues( [ 1, 12 ] );
+        $product->unit_group = $piece->group_id;
+        $product->save();
+
+        app()->make( ProductService::class )->setQuantity( $product->id, $piece->id, 0 );
+        app()->make( ProductService::class )->setQuantity( $product->id, $box->id, $boxesInStock );
+
+        $pieces = ProductUnitQuantity::where( 'product_id', $product->id )->where( 'unit_id', $piece->id )->firstOrFail();
+        $boxes = ProductUnitQuantity::where( 'product_id', $product->id )->where( 'unit_id', $box->id )->firstOrFail();
+
+        $id = $this->createProcurement( [ $this->line( $pieces, 30, [ 'convert_unit_id' => $box->id ] ) ] )
+            ->assertOk()
+            ->json( 'data.procurement.id' );
+
+        $this->assertSame( 6.0, $this->stockOf( $pieces ) );
+        $this->assertSame( $boxesInStock + 2, $this->stockOf( $boxes ) );
+
+        return [ $id, $pieces, $boxes ];
+    }
+
+    public function test_deleting_a_converted_procurement_removes_what_was_received(): void
+    {
+        $this->attemptAuthenticate();
+
+        [ $id, $pieces, $boxes ] = $this->receiveConvertedProcurement( 5 );
+
+        $this->json( 'DELETE', 'api/procurements/' . $id )->assertOk();
+
+        $this->assertSame( 0.0, $this->stockOf( $pieces ) );
+        $this->assertSame( 5.0, $this->stockOf( $boxes ) );
+    }
+
+    public function test_converted_procurement_can_be_deleted_without_other_boxes(): void
+    {
+        $this->attemptAuthenticate();
+
+        [ $id, $pieces, $boxes ] = $this->receiveConvertedProcurement( 0 );
+
+        $this->json( 'DELETE', 'api/procurements/' . $id )->assertOk();
+
+        $this->assertSame( 0.0, $this->stockOf( $pieces ) );
+        $this->assertSame( 0.0, $this->stockOf( $boxes ) );
+    }
+
+    public function test_converted_procurement_is_kept_when_loose_pieces_are_gone(): void
+    {
+        $this->attemptAuthenticate();
+
+        [ $id, $pieces, $boxes ] = $this->receiveConvertedProcurement( 5 );
+        $pieces->quantity = 1;
+        $pieces->save();
+
+        $this->json( 'DELETE', 'api/procurements/' . $id )->assertStatus( 403 );
+
+        $this->assertNotNull( Procurement::find( $id ) );
+        $this->assertSame( 1.0, $this->stockOf( $pieces ) );
+        $this->assertSame( 7.0, $this->stockOf( $boxes ) );
     }
 }
