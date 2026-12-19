@@ -4,6 +4,9 @@ namespace Tests\Traits;
 
 use App\Models\Product;
 use App\Models\ProductUnitQuantity;
+use App\Models\Unit;
+use App\Models\UnitGroup;
+use Illuminate\Support\Str;
 
 trait WithStockFixtures
 {
@@ -45,5 +48,24 @@ trait WithStockFixtures
                 'unit' => [ 'name' => $unitQuantity->unit->name ],
             ],
         ];
+    }
+
+    /**
+     * Creates a unit group with one unit per value. The first one is the base unit.
+     *
+     * @return array<int, Unit>
+     */
+    protected function unitsGroupedWithValues( array $values ): array
+    {
+        $group = UnitGroup::create( [ 'name' => 'Group ' . Str::random( 8 ), 'author_id' => auth()->id() ] );
+
+        return collect( $values )->values()->map( fn( $value, $index ) => Unit::create( [
+            'name' => 'Unit ' . Str::random( 8 ),
+            'identifier' => Str::random( 12 ),
+            'value' => $value,
+            'base_unit' => $index === 0,
+            'group_id' => $group->id,
+            'author_id' => auth()->id(),
+        ] ) )->all();
     }
 }

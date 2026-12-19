@@ -1314,6 +1314,18 @@ class ProductService
             throw new NotAllowedException( sprintf( __( 'The "%s" action is not an allowed operation.' ), $action ) );
         }
 
+        if ( ! is_numeric( $data[ 'quantity' ] ?? null ) || $data[ 'quantity' ] < 0 ) {
+            throw new NotAllowedException( sprintf( __( 'The quantity for "%s" must be a number equal to or greater than zero.' ), $product->name ) );
+        }
+
+        /**
+         * A sale or a procurement line bring their own price, which is validated
+         * where it's typed. Other movements are recorded at the cost provided.
+         */
+        if ( ! isset( $orderProduct ) && ! isset( $procurementProduct ) ) {
+            $this->checkCost( $data[ 'unit_price' ] ?? 0, $product->name );
+        }
+
         /**
          * if the total_price is not provided
          * then we'll compute it
@@ -2499,13 +2511,77 @@ class ProductService
     }
 
     /**
+     * Checks a line typed by a user on a stock adjustment, before it's saved or applied.
+     */
+    public function checkAdjustmentLine( array $line ): Product
+    {
+        $name = $line[ 'name' ] ?? '';
+
+        if ( ! isset( $line[ 'id' ], $line[ 'adjust_unit' ][ 'unit_id' ] ) ) {
+            throw new NotAllowedException( sprintf( __( 'The unit is not set for the product "%s".' ), $name ) );
+        }
+
+        $product = Product::find( $line[ 'id' ] );
+
+        if ( ! $product instanceof Product ) {
+            throw new NotFoundException( __( 'The product doesn\'t exists.' ) );
+        }
+
+        $this->checkUnitIsAllowed( $product, $line[ 'adjust_unit' ][ 'unit_id' ] );
+
+        $quantity = $line[ 'adjust_quantity' ] ?? null;
+        $isSet = ( $line[ 'adjust_action' ] ?? null ) === ProductHistory::ACTION_SET;
+
+        if ( ! is_numeric( $quantity ) || $quantity < 0 ) {
+            throw new NotAllowedException( sprintf( __( 'The quantity for "%s" must be a number equal to or greater than zero.' ), $product->name ) );
+        }
+
+        // Only "set" can use zero, to empty the stock.
+        if ( ! $isSet && (float) $quantity === 0.0 ) {
+            throw new NotAllowedException( sprintf( __( 'The quantity for "%s" must be greater than zero.' ), $product->name ) );
+        }
+
+        $this->checkCost( $line[ 'adjust_unit' ][ 'sale_price' ] ?? 0, $product->name );
+
+        return $product;
+    }
+
+    public function checkCost( mixed $cost, string $productName ): void
+    {
+        if ( ! is_numeric( $cost ) || $cost < 0 ) {
+            throw new NotAllowedException( sprintf( __( 'The cost for "%s" must be a number equal to or greater than zero.' ), $productName ) );
+        }
+    }
+
+    /**
+     * Accepts the units the product already stocks, and any unit
+     * of its unit group, which covers adding a new unit.
+     */
+    public function checkUnitIsAllowed( Product $product, mixed $unitId ): void
+    {
+        $unit = is_numeric( $unitId ) ? Unit::find( $unitId ) : null;
+
+        if ( ! $unit instanceof Unit ) {
+            throw new NotFoundException( __( 'The unit doesn\'t exists.' ) );
+        }
+
+        if ( $this->getUnitQuantity( $product->id, $unit->id ) instanceof ProductUnitQuantity ) {
+            return;
+        }
+
+        if ( $product->unit_group && (int) $unit->group_id !== (int) $product->unit_group ) {
+            throw new NotAllowedException( sprintf( __( 'The unit selected for "%s" doesn\'t belong to the product.' ), $product->name ) );
+        }
+    }
+
+    /**
      * Map the frontend products payload into a normalized
      * array ready to be stored as ProductAdjustmentItem rows.
      */
     public function buildAdjustmentItems( array $products ): array
     {
         return collect( $products )->map( function ( $rawProduct ) {
-            $product = Product::find( $rawProduct[ 'id' ] );
+            $product = $this->checkAdjustmentLine( $rawProduct );
 
             return [
                 'product_id' => $rawProduct[ 'id' ],
@@ -2527,14 +2603,15 @@ class ProductService
      */
     public function createAdjustmentDraft( array $products, ?string $title = '', string $description = '' ): ProductAdjustment
     {
+        // Built first, so a refused line doesn't leave an empty draft behind.
+        $items = $this->buildAdjustmentItems( $products );
+
         $adjustment = ProductAdjustment::create( [
             'author_id' => Auth::id(),
             'title' => $title ?: $this->generateAdjustmentTitle(),
             'status' => ProductAdjustment::STATUS_DRAFT,
             'description' => $description,
         ] );
-
-        $items = $this->buildAdjustmentItems( $products );
 
         foreach ( $items as $item ) {
             ProductAdjustmentItem::create( array_merge( $item, [
@@ -2562,14 +2639,15 @@ class ProductService
      */
     public function updateAdjustmentDraft( ProductAdjustment $adjustment, array $products, ?string $title = '', string $description = '' ): ProductAdjustment
     {
+        // Built first, so a refused line doesn't lose the previous ones.
+        $items = $this->buildAdjustmentItems( $products );
+
         $adjustment->update( [
             'title' => $title ?: $this->generateAdjustmentTitle( $adjustment ),
             'description' => $description,
         ] );
 
         $adjustment->items()->delete();
-
-        $items = $this->buildAdjustmentItems( $products );
 
         foreach ( $items as $item ) {
             ProductAdjustmentItem::create( array_merge( $item, [

@@ -525,6 +525,8 @@ class ProductsController extends DashboardController
                 throw new Exception( sprintf( __( 'Unsupported action for the product %s.' ), $unit[ 'name' ] ) );
             }
 
+            $this->productService->checkAdjustmentLine( $unit );
+
             /**
              * let's check for every operation if there is enough inventory
              */
@@ -545,16 +547,6 @@ class ProductsController extends DashboardController
                     );
                 }
             }
-
-            if ( $unit[ 'adjust_quantity' ] < 0 ) {
-                throw new NotAllowedException(
-                    sprintf(
-                        __( 'The adjustment quantity can\'t be negative for the product "%s" (%s)' ),
-                        $unit[ 'name' ],
-                        $unit[ 'adjust_quantity' ]
-                    )
-                );
-            }
         }
 
         /**
@@ -564,7 +556,7 @@ class ProductsController extends DashboardController
         DB::transaction( function () use ( $request, &$results ) {
             foreach ( $request->input( 'products' ) as $product ) {
                 $results[] = $this->productService->stockAdjustment( $product[ 'adjust_action' ], [
-                    'unit_price' => $product[ 'adjust_unit' ][ 'sale_price' ],
+                    'unit_price' => $product[ 'adjust_unit' ][ 'sale_price' ] ?? 0,
                     'unit_id' => $product[ 'adjust_unit' ][ 'unit_id' ],
                     'procurement_product_id' => $product[ 'procurement_product_id' ] ?? null,
                     'product_id' => $product[ 'id' ],
