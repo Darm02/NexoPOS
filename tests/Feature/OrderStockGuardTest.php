@@ -111,4 +111,60 @@ class OrderStockGuardTest extends TestCase
         $this->assertSame( 99.0, $this->stock( $first ) );
         $this->assertSame( 98.0, $this->stock( $second ) );
     }
+
+    public function test_removing_a_line_from_a_held_order_does_not_add_stock(): void
+    {
+        $this->bootOrderFixtures();
+
+        $first = $this->stockedUnit( 0 );
+        $second = $this->stockedUnit( 1 );
+        $order = $this->holdOrder( [ $this->line( $first, 3 ), $this->line( $second, 2 ) ] );
+
+        $this->updateOrder( $order, $this->orderPayload( [
+            $this->existingLine( $order->products()->where( 'product_id', $first->product_id )->first() ),
+        ] ) )->assertOk();
+
+        $this->assertSame( 97.0, $this->stock( $first ) );
+        $this->assertSame( 100.0, $this->stock( $second ) );
+    }
+
+    public function test_removing_a_line_from_an_unpaid_order_returns_the_stock(): void
+    {
+        $this->bootOrderFixtures();
+
+        $first = $this->stockedUnit( 0 );
+        $second = $this->stockedUnit( 1 );
+        $order = $this->createOrder( $this->orderPayload( [ $this->line( $first, 3 ), $this->line( $second, 2 ) ], [] ) );
+
+        $this->updateOrder( $order, $this->orderPayload( [
+            $this->existingLine( $order->products()->where( 'product_id', $first->product_id )->first() ),
+        ], [] ) )->assertOk();
+
+        $this->assertSame( 97.0, $this->stock( $first ) );
+        $this->assertSame( 100.0, $this->stock( $second ) );
+    }
+
+    public function test_voiding_a_held_order_does_not_add_stock(): void
+    {
+        $this->bootOrderFixtures();
+
+        $unit = $this->stockedUnit();
+        $order = $this->holdOrder( [ $this->line( $unit, 3 ) ] );
+
+        $this->postJson( 'api/orders/' . $order->id . '/void', [ 'reason' => 'mistake' ] )->assertOk();
+
+        $this->assertSame( 100.0, $this->stock( $unit ) );
+    }
+
+    public function test_voiding_a_sale_returns_the_stock(): void
+    {
+        $this->bootOrderFixtures();
+
+        $unit = $this->stockedUnit();
+        $order = $this->createOrder( $this->orderPayload( [ $this->line( $unit, 3 ) ] ) );
+
+        $this->postJson( 'api/orders/' . $order->id . '/void', [ 'reason' => 'mistake' ] )->assertOk();
+
+        $this->assertSame( 100.0, $this->stock( $unit ) );
+    }
 }

@@ -652,10 +652,10 @@ class OrdersService
                     $orderProduct->delete();
 
                     /**
-                     * If the order has changed the stock. The operation
-                     * that update it should affect the stock as well.
+                     * Only return what was taken: lines of a held order
+                     * have never been deducted from the stock.
                      */
-                    if ( $order->payment_status !== Order::PAYMENT_HOLD ) {
+                    if ( $this->__wasStockDeducted( $orderProduct->id ) ) {
                         $this->productService->stockAdjustment(
                             ProductHistory::ACTION_ADJUSTMENT_RETURN, [
                                 'unit_id' => $orderProduct->unit_id,
@@ -2921,8 +2921,10 @@ class OrdersService
                 /**
                  * we do proceed by doing an initial return
                  * only if the product is not a quick product/service
+                 * and its stock was deducted, which is not the case
+                 * for a held order.
                  */
-                if ( $orderProduct->product_id > 0 ) {
+                if ( $orderProduct->product_id > 0 && $this->__wasStockDeducted( $orderProduct->id ) ) {
                     /**
                      * we do proceed by doing an initial return
                      */
