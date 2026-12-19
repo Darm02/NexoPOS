@@ -2521,7 +2521,8 @@ class OrdersService
     {
         $payments = config( 'nexopos.orders.statuses' );
 
-        return $payments[ $type ] ?? sprintf( __( 'Unknown Status (%s)' ), $type );
+        // La lista de config se arma antes de fijar el idioma: se traduce al pedirla.
+        return isset( $payments[ $type ] ) ? __( $payments[ $type ] ) : sprintf( __( 'Unknown Status (%s)' ), $type );
     }
 
     /**
@@ -2529,7 +2530,7 @@ class OrdersService
      */
     public function getPaymentLabels(): array
     {
-        return config( 'nexopos.orders.statuses' );
+        return array_map( fn( $label ) => __( $label ), config( 'nexopos.orders.statuses' ) );
     }
 
     /**

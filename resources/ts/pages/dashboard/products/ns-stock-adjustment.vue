@@ -289,7 +289,7 @@ export default {
             });
 
             promise.then( result => {
-                nsSnackBar.success( __( 'The reason has been updated.' ) ).susbcribe();
+                nsSnackBar.success( __( 'The reason has been updated.' ) ).subscribe();
             }).catch( error => {
                 // ...
             })

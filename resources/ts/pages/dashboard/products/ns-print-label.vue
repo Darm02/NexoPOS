@@ -1,7 +1,8 @@
 <template>
     <div class="flex flex-auto overflow-hidden">
         <div class="flex-auto overflow-y-scroll ns-scrollbar bg-gray-900 p-10">
-            <div class="shadow-lg bg-white" id="label-printing-paper" :style="{ width: ( form.document_size + 'px' ) || 'auto' }">
+            <p v-if="itemsToPrint.length === 0" class="text-center text-white py-10">{{ __( 'Pick products to preview their labels.' ) }}</p>
+            <div v-show="itemsToPrint.length > 0" class="shadow-lg bg-white" id="label-printing-paper" :style="{ width: ( form.document_size + 'px' ) || 'auto' }">
                 <div class="grid" :class="'grid-cols-' + ( form.max_columns || 1 )">
                     <div class="item border border-black" :style="itemsStyle" v-for="item of itemsToPrint">
                         <h3 class="font-bold text-black text-xl text-center" v-if="visibility.show_store_name">{{ storename }}</h3>

@@ -98,3 +98,10 @@
         @apply bg-warning-secondary text-white;
     }
 }
+/* Etiquetas del resumen de reportes: texto legible sobre los fondos de color. */
+#sale-report .ns-table tbody td.info,
+#sale-report .ns-table tbody td.success,
+#sale-report .ns-table tbody td.error,
+#sale-report .ns-table tbody td.warning {
+    @apply text-gray-900;
+}

@@ -63,6 +63,14 @@ export default {
         }
     },
     mounted() {
+        // Las fechas opcionales quedan vacías: rellenarlas con "ahora" hacía nacer
+        // cupones vencidos y clientes con fecha de nacimiento de hoy.
+        const optional = [ 'birth_date', 'valid_until', 'valid_hours_start', 'valid_hours_end' ];
+
+        if ( optional.includes( this.field.name ) && [ null, '', undefined ].includes( this.field.value ) ) {
+            return;
+        }
+
         let currentMoment = moment( this.field.value );
 
         if ( currentMoment.isValid() ) {

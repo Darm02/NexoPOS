@@ -34,7 +34,7 @@ $balanceDue         =   max( (float) $order->total - (float) $order->tendered, 0
  * Font scaling: the declared width is divided by the scale so the
  * zoomed document keeps the same footprint while fonts grow/shrink.
  */
-$fontScale          =   (int) ns()->option->get( 'ns_invoice_font_scale', 100 );
+$fontScale          =   min( 200, max( 70, (int) ns()->option->get( 'ns_invoice_font_scale', 100 ) ) );
 
 /**
  * When no custom Column A/B content is provided, the invoice header
@@ -75,10 +75,10 @@ $storeInformation   =   array_values( array_filter( [
             <div class="px-2 w-full md:w-1/2 text-sm">
                 <div class="flex flex-wrap -mx-2">
                     <div class="px-2 w-full md:w-1/2">
-                        {!! nl2br( $ordersService->orderTemplateMapping( 'ns_invoice_column_a', $order ) ) !!}
+                        {!! nl2br( e( $ordersService->orderTemplateMapping( 'ns_invoice_column_a', $order ) ) ) !!}
                     </div>
                     <div class="px-2 w-full md:w-1/2">
-                        {!! nl2br( $ordersService->orderTemplateMapping( 'ns_invoice_column_b', $order ) ) !!}
+                        {!! nl2br( e( $ordersService->orderTemplateMapping( 'ns_invoice_column_b', $order ) ) ) !!}
                     </div>
                 </div>
             </div>

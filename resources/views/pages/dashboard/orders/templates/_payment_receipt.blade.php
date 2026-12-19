@@ -14,10 +14,10 @@ use App\Classes\Hook;
         <div class="p-2 border-b border-gray-700">
             <div class="flex flex-wrap -mx-2 text-sm">
                 <div class="px-2 w-1/2">
-                    {!! nl2br( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_a', $order ) ) !!}
+                    {!! nl2br( e( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_a', $order ) ) ) !!}
                 </div>
                 <div class="px-2 w-1/2">
-                    {!! nl2br( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_b', $order ) ) !!}
+                    {!! nl2br( e( $ordersService->orderTemplateMapping( 'ns_invoice_receipt_column_b', $order ) ) ) !!}
                 </div>
             </div>
         </div>
