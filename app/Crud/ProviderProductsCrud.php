@@ -56,7 +56,7 @@ class ProviderProductsCrud extends CrudService
      */
     protected $permissions = [
         'create' => false,
-        'read' => true,
+        'read' => 'nexopos.read.providers',
         'update' => false,
         'delete' => false,
     ];

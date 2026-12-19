@@ -52,9 +52,9 @@ class PermissionAccessCrud extends CrudService
      */
     protected $permissions = [
         'create' => false,
-        'read' => true,
+        'read' => 'read.permissions-access',
         'update' => false,
-        'delete' => true,
+        'delete' => 'delete.permissions-access',
     ];
 
     /**

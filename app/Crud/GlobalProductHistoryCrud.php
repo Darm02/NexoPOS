@@ -58,7 +58,7 @@ class GlobalProductHistoryCrud extends CrudService
      */
     protected $permissions = [
         'create' => false,
-        'read' => true,
+        'read' => 'nexopos.read.products-history',
         'update' => false,
         'delete' => false,
     ];
