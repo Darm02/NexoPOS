@@ -35,13 +35,13 @@ $ordersService  =   app()->make( OrdersService::class );
                     @foreach( $products as $product )
                     <tr>
                         <td colspan="2" class="p-2 border-b border-gray-700">
-                            <span class="">{{ $product->product->name }} (x{{ $product->quantity }})</span>
+                            <span class="">{{ $product->product->name ?? $product->orderProduct->name ?? __( 'Unknown' ) }} (x{{ $product->quantity }})</span>
                             @if ( ns()->option->get( 'ns_invoice_show_product_unit', 'yes' ) === 'yes' )
                             <br>
-                            <span class="text-xs text-gray-600">{{ $product->unit->name }}</span>
+                            <span class="text-xs text-gray-600">{{ $product->unit->name ?? '' }}</span>
                             @endif — <span class="text-xs text-gray-600">{{ __( 'Condition:' ) }} {{ $ordersService->getRefundedOrderProductLabel( $product->condition ) }}
                         </td>
-                        <td class="p-2 border-b border-gray-800 text-right">{{ Currency::raw( $product->total_price - $product->tax_value ) }}</td>
+                        <td class="p-2 border-b border-gray-800 text-right">{{ ns()->currency->define( $product->total_price - $product->tax_value ) }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -50,7 +50,7 @@ $ordersService  =   app()->make( OrdersService::class );
                     <tr>
                         <td colspan="2" class="p-2 border-b border-gray-800 text-sm font-semibold">{{ __( 'Sub Total' ) }}</td>
                         <td class="p-2 border-b border-gray-800 text-sm text-right">{{ ns()->currency->define( 
-                            $products->map( fn( $product ) => Currency::raw( $product->total_price - $product->tax_value ) )->sum()
+                            $products->sum( fn( $product ) => $product->total_price - $product->tax_value )
                         ) }}</td>
                     </tr>
                     <tr>
