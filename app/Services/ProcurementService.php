@@ -425,7 +425,7 @@ class ProcurementService
          * Every line is checked before the first one is saved, so an
          * invalid line doesn't leave the previous ones behind.
          */
-        $products->each( fn( $procuredProduct ) => $this->checkProcuredLine( $procuredProduct ) );
+        $products->each( fn( $procuredProduct ) => $this->checkProcuredLine( $procurement, $procuredProduct ) );
 
         /**
          * We'll just make sure to have a reference
@@ -480,7 +480,7 @@ class ProcurementService
     /**
      * Refuses a line which can't be received as submitted.
      */
-    private function checkProcuredLine( array $line ): void
+    private function checkProcuredLine( Procurement $procurement, array $line ): void
     {
         $product = Product::find( $line[ 'product_id' ] );
 
@@ -507,6 +507,13 @@ class ProcurementService
         }
 
         $this->productService->checkUnitIsAllowed( $product, $line[ 'unit_id' ] ?? null );
+
+        // An id may only point to a line of this procurement, otherwise that line would be moved.
+        $existing = ProcurementProduct::find( $line[ 'id' ] ?? 0 );
+
+        if ( $existing instanceof ProcurementProduct && (int) $existing->procurement_id !== (int) $procurement->id ) {
+            throw new NotAllowedException( sprintf( __( 'The line "%s" belongs to another procurement.' ), $existing->name ) );
+        }
     }
 
     /**

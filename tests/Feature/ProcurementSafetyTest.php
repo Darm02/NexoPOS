@@ -121,4 +121,46 @@ class ProcurementSafetyTest extends TestCase
         $this->assertSame( 2, ProcurementProduct::where( 'procurement_id', $id )->count() );
         $this->assertSame( 15.0, $this->stockOf( $stock ) );
     }
+
+    public function test_lines_cannot_be_added_to_a_stocked_procurement(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 0 );
+        $id = $this->createProcurement( [ $this->line( $stock, 4 ) ] )->assertOk()->json( 'data.procurement.id' );
+
+        $this->json( 'POST', 'api/procurements/' . $id . '/products', [
+            'items' => [ $this->line( $stock, 100 ) ],
+        ] )->assertStatus( 403 );
+
+        $this->assertSame( 1, ProcurementProduct::where( 'procurement_id', $id )->count() );
+    }
+
+    public function test_line_of_another_procurement_is_refused(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 0 );
+        $first = $this->createProcurement( [ $this->line( $stock, 4 ) ] )->assertOk()->json( 'data.procurement.id' );
+        $foreign = ProcurementProduct::where( 'procurement_id', $first )->firstOrFail();
+
+        $this->createProcurement( [ $this->line( $stock, 4, [ 'id' => $foreign->id ] ) ] )->assertStatus( 403 );
+
+        $this->assertSame( $first, $foreign->fresh()->procurement_id );
+        $this->assertSame( 4.0, $this->stockOf( $stock ) );
+    }
+
+    public function test_pending_procurement_keeps_its_lines_when_edited(): void
+    {
+        $this->attemptAuthenticate();
+
+        $stock = $this->stockedUnitQuantity( 0 );
+        $id = $this->createProcurement( [ $this->line( $stock, 4 ) ], Procurement::PENDING )->assertOk()->json( 'data.procurement.id' );
+        $line = ProcurementProduct::where( 'procurement_id', $id )->firstOrFail();
+
+        $this->json( 'PUT', 'api/procurements/' . $id, $this->payload( [ $this->line( $stock, 6, [ 'id' => $line->id ] ) ] ) )->assertOk();
+
+        $this->assertSame( 1, ProcurementProduct::where( 'procurement_id', $id )->count() );
+        $this->assertSame( 6.0, $this->stockOf( $stock ) );
+    }
 }

@@ -87,6 +87,11 @@ class ProcurementController extends DashboardController
     {
         $procurement = $this->procurementService->get( $procurement_id );
 
+        // The lines added here aren't stocked, but deleting the procurement would remove them from stock.
+        if ( $procurement->delivery_status === Procurement::STOCKED ) {
+            throw new NotAllowedException( __( 'Unable to edit a procurement that is stocked. Consider performing an adjustment or either delete the procurement.' ) );
+        }
+
         return $this->procurementService->saveProducts(
             $procurement,
             collect( $request->input( 'items' ) )

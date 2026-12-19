@@ -2331,6 +2331,7 @@
     "The CRUD resource \"%s\" for the module \"%s\" has been generated at \"%s\"": "El recurso CRUD \"%s\" para el módulo \"%s\" se ha generado en \"%s\"",
     "The CRUD resource \"%s\" has been generated at %s": "El recurso CRUD \"%s\" se ha generado en%s",
     "The Cost Of Goods Sold will be automatically be computed based on procurement and conversion.": "El costo de los bienes vendidos se calculará automáticamente en función de la adquisición y la conversión.",
+    "The line \"%s\" belongs to another procurement.": "La línea \"%s\" pertenece a otra adquisición.",
     "The Module has been disabled.": "El módulo se ha desactivado.",
     "The PLU range %d-%d overlaps with an existing range \"%s\" (%d-%d).": "El rango de PLU %d-%d se solapa con un rango existente \"%s\" (%d-%d).",
     "The QR code was copied": "El código QR fue copiado",
