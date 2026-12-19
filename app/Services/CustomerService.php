@@ -797,15 +797,19 @@ class CustomerService
         if (
             $hourStarts !== null &&
             $hoursEnds !== null ) {
-            $todayStartDate = ns()->date->setTimeFrom( $hourStarts );
-            $todayEndDate = ns()->date->setTimeFrom( $hoursEnds );
+            /**
+             * Only the time of the day is compared. Formatting leaves the
+             * shared date service untouched.
+             */
+            $now = ns()->date->format( 'H:i:s' );
+            $start = $hourStarts->format( 'H:i:s' );
+            $end = $hoursEnds->format( 'H:i:s' );
 
-            if (
-                ns()->date->between(
-                    date1: $todayStartDate,
-                    date2: $todayEndDate
-                )
-            ) {
+            $isWithinHours = $start <= $end
+                ? $now >= $start && $now <= $end
+                : $now >= $start || $now <= $end; // the period spans midnight
+
+            if ( ! $isWithinHours ) {
                 throw new NotAllowedException( sprintf( __( 'Unable to use the coupon %s at this moment.' ), $coupon->name ) );
             }
         }
