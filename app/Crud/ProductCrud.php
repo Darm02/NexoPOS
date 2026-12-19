@@ -747,6 +747,7 @@ class ProductCrud extends CrudService
     public function getColumns(): array
     {
         return CrudTable::columns(
+            CrudTable::column( label: 'Foto', identifier: 'foto', sort: false, width: '80px' ),
             CrudTable::column(
                 label: __( 'Name' ),
                 identifier: 'name',
@@ -794,6 +795,8 @@ class ProductCrud extends CrudService
             default => 'text-info-tertiary'
         };
 
+        $foto = \App\Models\ProductGallery::where( 'product_id', $entry->id )->orderByDesc( 'featured' )->value( 'url' );
+        $entry->foto = $foto ? '<img src="' . e( $foto ) . '" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:4px">' : '';
         $entry->rawType = $entry->getOriginalValue( 'type' );
         $entry->rawStockManagement = $entry->getOriginalValue( 'stock_management' );
 
