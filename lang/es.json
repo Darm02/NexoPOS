@@ -3487,5 +3487,16 @@
     "Uncategorized": "Sin categoría",
     "This register has never been opened, there is nothing to report.": "Esta caja nunca se ha abierto, no hay nada que informar.",
     "Total quantity": "Cantidad total",
-    "Products total (before order discounts and shipping)": "Total de productos (sin descontar descuentos del pedido ni sumar envío)"
+    "Products total (before order discounts and shipping)": "Total de productos (sin descontar descuentos del pedido ni sumar envío)",
+    "Unable to record a sale on a closed cash register.": "No se puede registrar una venta en una caja cerrada.",
+    "The shipping fees cannot be negative.": "El costo de envío no puede ser negativo.",
+    "The quantity of every product must be greater than zero.": "La cantidad de cada producto debe ser mayor que cero.",
+    "A product line doesn't belong to this order.": "Una línea de producto no pertenece a este pedido.",
+    "A payment doesn't belong to this order.": "Un pago no pertenece a este pedido.",
+    "An address doesn't belong to this order.": "Una dirección no pertenece a este pedido.",
+    "A voided or refunded order can no longer be modified.": "Un pedido anulado o devuelto ya no se puede modificar.",
+    "A payment amount cannot be negative.": "El monto de un pago no puede ser negativo.",
+    "The selected unit doesn't belong to the product.": "La unidad elegida no corresponde a este producto.",
+    "The product \"%s\" doesn't belong to this order.": "El producto \"%s\" no pertenece a este pedido.",
+    "The order has already been voided.": "El pedido ya está anulado."
 }
