@@ -104,6 +104,8 @@ class OrdersService
          * the changes that has been made.
          */
         if ( $order instanceof Order ) {
+            $this->__assertOrderIsOpen( $order );
+
             $order->load( 'payments' );
             $order->load( 'products' );
             $order->load( 'coupons' );
@@ -892,6 +894,8 @@ class OrdersService
 
     private function persistOrderSinglePayment( $payment, Order $order )
     {
+        $this->__assertOrderIsOpen( $order );
+
         // Check if the order is already paid
         if ( $order->payment_status === Order::PAYMENT_PAID ) {
             throw new NotAllowedException( __( 'Unable to proceed as the order is already paid.' ) );
@@ -1039,6 +1043,23 @@ class OrdersService
 
         if ( $owned === null || $owned->whereIn( 'id', $ids->all() )->count() !== $ids->count() ) {
             throw new NotAllowedException( $message );
+        }
+    }
+
+    /**
+     * A voided or refunded order is closed: it can't
+     * receive payments nor be edited.
+     *
+     * @throws NotAllowedException
+     */
+    private function __assertOrderIsOpen( Order $order ): void
+    {
+        if ( in_array( $order->payment_status, [
+            Order::PAYMENT_VOID,
+            Order::PAYMENT_REFUNDED,
+            Order::PAYMENT_PARTIALLY_REFUNDED,
+        ] ) ) {
+            throw new NotAllowedException( __( 'A voided or refunded order can no longer be modified.' ) );
         }
     }
 
@@ -2360,6 +2381,8 @@ class OrdersService
      */
     public function addProducts( Order $order, array $products ): array
     {
+        $this->__assertOrderIsOpen( $order );
+
         collect( $products )->each( fn( $product ) => $this->__checkProductQuantity( $product ) );
 
         $this->__checkIdsBelongTo( $products, $order->products(), __( 'A product line doesn\'t belong to this order.' ) );
@@ -2588,6 +2611,8 @@ class OrdersService
      */
     public function deleteOrderProduct( Order $order, int $product_id ): array
     {
+        $this->__assertOrderIsOpen( $order );
+
         $hasDeleted = false;
 
         $order->products->map( function ( $product ) use ( $product_id, &$hasDeleted, $order ) {
@@ -2953,6 +2978,10 @@ class OrdersService
      */
     public function void( Order $order, string $reason ): array
     {
+        if ( $order->payment_status === Order::PAYMENT_VOID ) {
+            throw new NotAllowedException( __( 'The order has already been voided.' ) );
+        }
+
         $order->payment_status = Order::PAYMENT_VOID;
         $order->voidance_reason = $reason;
         $order->save();
