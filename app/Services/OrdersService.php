@@ -1315,17 +1315,23 @@ class OrdersService
                      * already exists and which are edited. We'll here only records
                      * products that doesn't exists yet.
                      */
-                    $stockHistoryExists = ProductHistory::where( 'order_product_id', $orderProduct->id )
-                        ->where( 'order_id', $order->id )
-                        ->where( 'operation_type', ProductHistory::ACTION_SOLD )
-                        ->count() === 1;
-
-                    if ( ! $stockHistoryExists ) {
+                    if ( ! $this->__wasStockDeducted( $orderProduct->id ) ) {
                         $this->productService->stockAdjustment( ProductHistory::ACTION_SOLD, $history );
                     }
                 }
             } );
         }
+    }
+
+    /**
+     * Whether the stock of an order line has been deducted. A grouped
+     * product has one record per sub item, so one or more counts.
+     */
+    private function __wasStockDeducted( int|string $orderProductId ): bool
+    {
+        return ProductHistory::where( 'order_product_id', $orderProductId )
+            ->where( 'operation_type', ProductHistory::ACTION_SOLD )
+            ->exists();
     }
 
     /**
@@ -1507,15 +1513,11 @@ class OrdersService
                 $quantityToIgnore = 0;
 
                 if ( isset( $orderProduct[ 'id' ] ) ) {
-                    $stockWasDeducted = ProductHistory::where( 'order_product_id', $orderProduct[ 'id' ] )
-                        ->where( 'operation_type', ProductHistory::ACTION_SOLD )
-                        ->count() === 1;
-
                     /**
                      * Only when the stock was deducted, we'll ignore the quantity
                      * that is currently in use by the order product.
                      */
-                    if ( $stockWasDeducted ) {
+                    if ( $this->__wasStockDeducted( $orderProduct[ 'id' ] ) ) {
                         $orderProductRerefence = OrderProduct::find( $orderProduct[ 'id' ] );
                         $quantityToIgnore = $orderProductRerefence->quantity;
                     }

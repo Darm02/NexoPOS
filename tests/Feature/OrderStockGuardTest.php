@@ -1,0 +1,53 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductUnitQuantity;
+use Tests\TestCase;
+use Tests\Traits\WithOrderGuardFixtures;
+
+class OrderStockGuardTest extends TestCase
+{
+    use WithOrderGuardFixtures;
+
+    /**
+     * @return array{ProductUnitQuantity, ProductUnitQuantity} the grouped product unit and one of its stocked sub items
+     */
+    private function groupedUnit(): array
+    {
+        $product = Product::grouped()
+            ->where( 'stock_management', Product::STOCK_MANAGEMENT_ENABLED )
+            ->with( 'sub_items.unit_quantity', 'sub_items.product', 'unit_quantities' )
+            ->firstOrFail();
+
+        $product->sub_items->each( function ( $subItem ) {
+            $subItem->unit_quantity->quantity = 1000;
+            $subItem->unit_quantity->save();
+        } );
+
+        $subItem = $product->sub_items->first( fn( $subItem ) => $subItem->product->stock_management === Product::STOCK_MANAGEMENT_ENABLED );
+
+        $this->assertNotNull( $subItem );
+
+        return [ $product->unit_quantities->first(), $subItem->unit_quantity ];
+    }
+
+    public function test_a_grouped_product_is_deducted_only_once(): void
+    {
+        $this->bootOrderFixtures();
+
+        [ $grouped, $subUnit ] = $this->groupedUnit();
+
+        $order = $this->createOrder( $this->orderPayload( [ $this->line( $grouped ) ], [] ) );
+        $afterSale = $this->stock( $subUnit );
+
+        $this->assertLessThan( 1000, $afterSale );
+
+        $this->postJson( 'api/orders/' . $order->id . '/payments', $this->cash( $order->total ) )->assertOk();
+
+        $this->assertSame( Order::PAYMENT_PAID, $order->fresh()->payment_status );
+        $this->assertSame( $afterSale, $this->stock( $subUnit ) );
+    }
+}
