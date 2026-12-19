@@ -266,7 +266,10 @@ class TaxService
         $response = [];
         $response[ 'value' ] = $value;
         $response[ 'rate' ] = collect( $rates )->sum();
-        $response[ 'percentages' ] = collect( $rates )->map( fn( $rate ) => ns()->currency->define(
+        /**
+         * A group whose rates total zero has no tax to spread among them.
+         */
+        $response[ 'percentages' ] = collect( $rates )->map( fn( $rate ) => (float) $response[ 'rate' ] === 0.0 ? 0 : ns()->currency->define(
             ns()->currency->define( $rate )->dividedBy( $response[ 'rate' ] )->toFloat()
         )->multipliedBy( 100 )->toFloat() );
 
