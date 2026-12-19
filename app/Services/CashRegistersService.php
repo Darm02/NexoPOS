@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Events\CashRegisterHistoryAfterAllDeletedEvent;
 use App\Exceptions\NotAllowedException;
+use App\Exceptions\NotFoundException;
 use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Models\Register;
@@ -494,6 +495,10 @@ class CashRegistersService
             ->orderBy( 'id', 'desc' )
             ->first();
 
+        if ( ! $opening instanceof RegisterHistory ) {
+            throw new NotFoundException( __( 'This register has never been opened, there is nothing to report.' ) );
+        }
+
         $closing = RegisterHistory::where( 'register_id', $register->id )
             ->where( 'action', RegisterHistory::ACTION_CLOSING )
             ->where( 'id', '>', $opening->id )
@@ -566,20 +571,29 @@ class CashRegistersService
 
         $orders->each( function ( $order ) use ( &$categories, &$products ) {
             return $order->products->each( function ( $item ) use ( &$categories, &$products ) {
-                if ( ! isset( $categories[ $item->product->category->name ] ) ) {
-                    $categories[ $item->product->category->id ] = [
-                        'name' => $item->product->category->name,
+                /**
+                 * Quick products aren't linked to any product, and a sold
+                 * product might have been deleted since the sale.
+                 */
+                $product = $item->product;
+                $category = $product?->category;
+                $categoryId = $category->id ?? 0;
+                $categoryName = $category->name ?? __( 'Uncategorized' );
+
+                if ( ! isset( $categories[ $categoryName ] ) ) {
+                    $categories[ $categoryId ] = [
+                        'name' => $categoryName,
                         'quantity' => 0,
                     ];
                 }
 
-                $categories[ $item->product->category->id ][ 'quantity' ] += $item->quantity;
+                $categories[ $categoryId ][ 'quantity' ] += $item->quantity;
 
-                $productId = $item->product->id;
+                $productId = $product->id ?? 'unlinked-' . $item->name;
 
                 if ( ! isset( $products[$productId] ) ) {
                     $products[$productId] = [
-                        'name' => $item->product->name,
+                        'name' => $product->name ?? $item->name,
                         'total_price' => 0,
                         'quantity' => 0,
                         'tax_value' => 0,

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Order;
+use App\Models\OrderProduct;
 use App\Models\Register;
 use App\Models\Role;
 use App\Models\User;
@@ -31,6 +33,36 @@ class CashRegisterZReportTest extends TestCase
         $this->zReport( $register )->assertOk();
     }
 
+    public function test_report_renders_with_a_quick_product(): void
+    {
+        $register = $this->openRegister();
+        $this->sell( $register, [ [ 'product_id' => 0, 'name' => 'Quick service', 'quantity' => 2, 'total_price' => 30 ] ] );
+
+        $this->zReport( $register )
+            ->assertOk()
+            ->assertSee( 'Quick service (2)' )
+            ->assertSee( 'Uncategorized' );
+    }
+
+    public function test_report_renders_with_a_deleted_product(): void
+    {
+        $register = $this->openRegister();
+        $this->sell( $register, [ [ 'product_id' => 999999, 'name' => 'Removed product', 'quantity' => 1, 'total_price' => 10 ] ] );
+
+        $this->zReport( $register )
+            ->assertOk()
+            ->assertSee( 'Removed product (1)' );
+    }
+
+    public function test_report_of_a_never_opened_register_explains_why(): void
+    {
+        $register = $this->createRegister();
+
+        $this->zReport( $register )
+            ->assertSuccessful()
+            ->assertSee( 'This register has never been opened' );
+    }
+
     private function zReport( Register $register )
     {
         return $this->get( '/dashboard/cash-registers/z-report/' . $register->id );
@@ -55,5 +87,39 @@ class CashRegisterZReportTest extends TestCase
         app( CashRegistersService::class )->openRegister( $register, 0, null );
 
         return $register->fresh();
+    }
+
+    private function sell( Register $register, array $lines ): Order
+    {
+        return Order::withoutEvents( function () use ( $register, $lines ) {
+            $total = collect( $lines )->sum( 'total_price' );
+
+            $order = new Order;
+            $order->code = 'ZREPORT-' . uniqid();
+            $order->type = 'takeaway';
+            $order->payment_status = Order::PAYMENT_PAID;
+            $order->customer_id = 0;
+            $order->author_id = $this->admin->id;
+            $order->register_id = $register->id;
+            $order->subtotal = $total;
+            $order->total = $total;
+            $order->created_at = ns()->date->getNow()->toDateTimeString();
+            $order->save();
+
+            foreach ( $lines as $line ) {
+                $product = new OrderProduct;
+                $product->name = $line[ 'name' ];
+                $product->product_id = $line[ 'product_id' ];
+                $product->quantity = $line[ 'quantity' ];
+                $product->total_price = $line[ 'total_price' ];
+                $product->order_id = $order->id;
+                $product->unit_id = 0;
+                $product->unit_quantity_id = 0;
+                $product->product_category_id = 0;
+                $product->save();
+            }
+
+            return $order;
+        } );
     }
 }

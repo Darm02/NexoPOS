@@ -3477,5 +3477,7 @@
     "Will hide invoice fields that have no value (N\/A), including blocks where every field is empty.": "Oculta los campos vacíos de la factura, incluidos los bloques sin ningún dato.",
     "{store_address}: displays the store address.": "{store_address}: dirección de la tienda.",
     "{store_city}: displays the store city.": "{store_city}: ciudad de la tienda.",
-    "{store_pobox}: displays the store pobox.": "{store_pobox}: casilla postal de la tienda."
+    "{store_pobox}: displays the store pobox.": "{store_pobox}: casilla postal de la tienda.",
+    "Uncategorized": "Sin categoría",
+    "This register has never been opened, there is nothing to report.": "Esta caja nunca se ha abierto, no hay nada que informar."
 }
