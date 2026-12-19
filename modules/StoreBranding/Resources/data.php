@@ -29,14 +29,23 @@ $customer = trim( ( $order->customer->first_name ?? '' ) . ' ' . ( $order->custo
 $cashier = trim( ( $order->user->first_name ?? '' ) . ' ' . ( $order->user->last_name ?? '' ) ) ?: $order->user->username;
 $inclusive = $order->tax_type === 'inclusive';
 $tax = (float) $order->tax_value + ( $inclusive ? 0 : (float) $order->products_tax_value );
-$taxNote = sprintf( $inclusive ? __m( '%s included', 'StoreBranding' ) : __m( 'without %s', 'StoreBranding' ), $taxName );
+/* The tax is only mentioned when the order has some. */
+$taxNote = $tax > 0 ? sprintf( $inclusive ? __m( '%s included', 'StoreBranding' ) : __m( 'without %s', 'StoreBranding' ), $taxName ) : '';
+$withNote = fn( $label ) => $taxNote === '' ? $label : $label . ' (' . $taxNote . ')';
 
 $due = max( (float) $order->total - (float) $order->tendered, 0 );
 $voided = $order->payment_status === Order::PAYMENT_VOID;
 $totalLabel = $voided
     ? __m( 'Total of the voided order', 'StoreBranding' )
     : ( $due > 0 ? __m( 'Total to pay', 'StoreBranding' ) : __m( 'Total paid', 'StoreBranding' ) );
-$totalLabel .= ' (' . sprintf( $inclusive ? __m( '%s included', 'StoreBranding' ) : __m( 'with %s', 'StoreBranding' ), $taxName ) . ')';
+if ( $tax > 0 ) {
+    $totalLabel .= ' (' . sprintf( $inclusive ? __m( '%s included', 'StoreBranding' ) : __m( 'with %s', 'StoreBranding' ), $taxName ) . ')';
+}
+
+/* The dashboard compiles the page with Vue, which drops <style> tags. */
+$naked = request()->query( 'dash-visibility' ) === 'disabled';
+$styleOpen = $naked ? '<style>' : '<component is="style">';
+$styleClose = $naked ? '</style>' : '</component>';
 
 $storeLines = array_filter( [
     $option( 'ns_store_additional' ),

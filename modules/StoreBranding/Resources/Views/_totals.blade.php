@@ -1,7 +1,7 @@
 {{-- Parts, rule and total: the sum can be redone from what is visible. --}}
 <table class="sb-sums">
     <tr>
-        <td>{{ __m( 'Subtotal', 'StoreBranding' ) }} ({{ $taxNote }})</td>
+        <td>{{ $withNote( __m( 'Subtotal', 'StoreBranding' ) ) }}</td>
         <td>{{ $money( $order->subtotal ) }}</td>
     </tr>
     @if ( $order->discount > 0 )

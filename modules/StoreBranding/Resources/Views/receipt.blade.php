@@ -4,7 +4,7 @@ $scale = min( 200, max( 70, (int) $option( 'ns_invoice_receipt_font_scale', 100 
 $logo = $option( 'ns_invoice_receipt_logo' ) ?: $option( 'ns_store_rectangle_logo' );
 $columns = array_filter( [ $option( 'ns_invoice_receipt_column_a' ) ? 'ns_invoice_receipt_column_a' : null, $option( 'ns_invoice_receipt_column_b' ) ? 'ns_invoice_receipt_column_b' : null ] );
 ?>
-<style>
+{!! $styleOpen !!}
     @page { margin: 3mm; }
     .sb-ticket { background: #fff; color: #000; width: 80mm; max-width: 100%; margin: 0 auto; padding: 10px; font-size: 12px; line-height: 1.4; zoom: {{ $scale }}%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sb-ticket * { color: inherit; }
@@ -17,8 +17,8 @@ $columns = array_filter( [ $option( 'ns_invoice_receipt_column_a' ) ? 'ns_invoic
     .sb-total td { border-top: 1px solid #000; font-size: 14px; font-weight: 700; padding-top: 4px; }
     .sb-note td { font-size: 11px; }
     .sb-payments { border-top: 1px dashed #000; margin-top: 6px; }
-</style>
-<div class="sb-ticket">
+{!! $styleClose !!}
+<div class="sb-ticket" v-pre>
     <div class="sb-center">
         @if ( $logo )
         <img src="{{ $logo }}" alt="{{ $option( 'ns_store_name' ) }}">

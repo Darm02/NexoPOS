@@ -6,7 +6,7 @@ $columns = array_filter( [ $option( 'ns_invoice_column_a' ) ? 'ns_invoice_column
 $showUnitPrice = $option( 'ns_invoice_show_unit_price', 'yes' ) !== 'no';
 $showDiscount = $option( 'ns_invoice_show_discount', 'yes' ) !== 'no' && $lines->sum( fn( $line ) => (float) $line->discount ) > 0;
 ?>
-<style>
+{!! $styleOpen !!}
     .sb-doc { background: #fff; color: #1e1e1e; max-width: 210mm; margin: 0 auto; padding: 28px; font-size: 14px; line-height: 1.45; zoom: {{ $scale }}%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sb-doc * { color: inherit; }
     .sb-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; border-bottom: 3px solid {{ $color }}; padding-bottom: 14px; }
@@ -27,8 +27,8 @@ $showDiscount = $option( 'ns_invoice_show_discount', 'yes' ) !== 'no' && $lines-
     .sb-note td { font-size: 12px; color: #4a4a4a; }
     .sb-payments { border-top: 1px solid #d1d5db; padding-top: 6px; }
     .sb-footer { margin-top: 28px; text-align: center; border-top: 1px solid #d1d5db; padding-top: 12px; font-size: 13px; }
-</style>
-<div class="sb-doc">
+{!! $styleClose !!}
+<div class="sb-doc" v-pre>
     <div class="sb-header">
         <div>
             @if ( $logo )
@@ -64,7 +64,7 @@ $showDiscount = $option( 'ns_invoice_show_discount', 'yes' ) !== 'no' && $lines-
                 <th>{{ __m( 'Quantity', 'StoreBranding' ) }}</th>
                 @if ( $showUnitPrice )<th>{{ __m( 'Unit price', 'StoreBranding' ) }}</th>@endif
                 @if ( $showDiscount )<th>{{ __m( 'Discount included', 'StoreBranding' ) }}</th>@endif
-                <th>{{ __m( 'Amount', 'StoreBranding' ) }} ({{ $taxNote }})</th>
+                <th>{{ $withNote( __m( 'Amount', 'StoreBranding' ) ) }}</th>
             </tr>
         </thead>
         <tbody>
