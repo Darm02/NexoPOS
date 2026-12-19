@@ -935,6 +935,8 @@ class OrdersService
      */
     private function __saveOrderSinglePayment( $payment, Order $order ): OrderPayment
     {
+        $this->__checkPaymentValue( $payment );
+
         $orderPayment = isset( $payment[ 'id' ] ) ? OrderPayment::find( $payment[ 'id' ] ) : false;
 
         if ( ! $orderPayment instanceof OrderPayment ) {
@@ -946,6 +948,19 @@ class OrdersService
         $orderPayment->author_id = $order->author_id;
 
         return $orderPayment;
+    }
+
+    /**
+     * A payment can be zero, but never negative: a negative value would
+     * add money to the customer account instead of taking it.
+     *
+     * @throws NotAllowedException
+     */
+    private function __checkPaymentValue( array $payment ): void
+    {
+        if ( floatval( $payment[ 'value' ] ?? 0 ) < 0 ) {
+            throw new NotAllowedException( __( 'A payment amount cannot be negative.' ) );
+        }
     }
 
     /**
@@ -1009,6 +1024,8 @@ class OrdersService
 
         if ( ! empty( $fields[ 'payments' ] ) ) {
             foreach ( $fields[ 'payments' ] as $payment ) {
+                $this->__checkPaymentValue( $payment );
+
                 if ( in_array( $payment['identifier'], $allowedPaymentsGateways ) ) {
                     /**
                      * check if the customer account balance is enough for the account-payment
