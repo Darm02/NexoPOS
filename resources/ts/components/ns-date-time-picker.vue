@@ -63,6 +63,14 @@ export default {
         }
     },
     mounted() {
+        // Optional dates stay empty: filling them with "now" created expired
+        // coupons and customers born today.
+        const optional = [ 'birth_date', 'valid_until', 'valid_hours_start', 'valid_hours_end' ];
+
+        if ( optional.includes( this.field.name ) && [ null, '', undefined ].includes( this.field.value ) ) {
+            return;
+        }
+
         let currentMoment = moment( this.field.value );
 
         if ( currentMoment.isValid() ) {

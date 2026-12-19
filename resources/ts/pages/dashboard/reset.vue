@@ -33,7 +33,7 @@ export default {
         __,
         submit() {
             if ( this.fields.length === 0 ) {
-                return nsSnackBar.error( __( 'This form is not completely loaded.' ) ).susbcribe();
+                return nsSnackBar.error( __( 'This form is not completely loaded.' ) ).subscribe();
             }
 
             if ( ! this.validation.validateFields( this.fields ) ) {
