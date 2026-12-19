@@ -68,6 +68,42 @@
       <directory suffix="ProviderRoutePermissionTest.php">./tests/Feature</directory>
       <directory suffix="ApiRoutePermissionTest.php">./tests/Feature</directory>
     </testsuite>
+    <testsuite name="Fixes">
+      <file>./tests/Feature/CashRegisterAmountValidationTest.php</file>
+      <file>./tests/Feature/CashRegisterInUseGuardTest.php</file>
+      <file>./tests/Feature/CashRegisterStaleStateTest.php</file>
+      <file>./tests/Feature/CashRegisterZReportTest.php</file>
+      <file>./tests/Feature/CouponValidHoursTest.php</file>
+      <file>./tests/Feature/CrudExportFormulaTest.php</file>
+      <file>./tests/Feature/CrudExportStorageTest.php</file>
+      <file>./tests/Feature/CrudReadPermissionTest.php</file>
+      <file>./tests/Feature/CrudSortingTest.php</file>
+      <file>./tests/Feature/CustomerActivationTokenTest.php</file>
+      <file>./tests/Feature/CustomerRewardPermissionTest.php</file>
+      <file>./tests/Feature/DashboardDataPermissionTest.php</file>
+      <file>./tests/Feature/DashboardViewsInterpolationTest.php</file>
+      <file>./tests/Feature/ErrorPageEscapingTest.php</file>
+      <file>./tests/Feature/OrderBulkDeleteTest.php</file>
+      <file>./tests/Feature/OrderClosedStatusGuardTest.php</file>
+      <file>./tests/Feature/OrderDateTimeTest.php</file>
+      <file>./tests/Feature/OrderDeletionStockTest.php</file>
+      <file>./tests/Feature/OrderDiscountValidityTest.php</file>
+      <file>./tests/Feature/OrderForeignIdGuardTest.php</file>
+      <file>./tests/Feature/OrderInputGuardTest.php</file>
+      <file>./tests/Feature/OrderInstalmentOwnershipTest.php</file>
+      <file>./tests/Feature/OrderPaymentGuardTest.php</file>
+      <file>./tests/Feature/OrderRefundGuardTest.php</file>
+      <file>./tests/Feature/OrderRegisterGuardTest.php</file>
+      <file>./tests/Feature/OrderStockGuardTest.php</file>
+      <file>./tests/Feature/ProcurementSafetyTest.php</file>
+      <file>./tests/Feature/ProductResetPermissionTest.php</file>
+      <file>./tests/Feature/ReadOnlyFormsTest.php</file>
+      <file>./tests/Feature/RefundReceiptTest.php</file>
+      <file>./tests/Feature/StockAdjustmentSafetyTest.php</file>
+      <file>./tests/Feature/UnitConversionSafetyTest.php</file>
+      <file>./tests/Feature/UnitGroupDeletionTest.php</file>
+      <file>./tests/Feature/ZeroRateTaxTest.php</file>
+    </testsuite>
   </testsuites>
   <coverage>
     <report>
