@@ -67,4 +67,30 @@ class UnitConversionSafetyTest extends TestCase
         $this->assertSame( 6.0, $this->stockOf( $pieces ) );
         $this->assertSame( 2.0, $this->quantityOfUnit( $product, $box->id ) );
     }
+
+    public function test_converted_units_get_their_share_of_the_purchase_price(): void
+    {
+        $this->attemptAuthenticate();
+
+        [ $product, $boxes, $piece ] = $this->productWithUnits( [ 1, 12 ], 1, 0, 10 );
+
+        app()->make( ProductService::class )->recordStockHistory(
+            product_id: $product->id,
+            action: ProductHistory::ACTION_STOCKED,
+            unit_id: $boxes->unit_id,
+            unit_price: 120,
+            quantity: 10,
+            total_price: 1200,
+        );
+
+        $this->convert( $product, $boxes->unit_id, $piece->id, 10 )->assertOk();
+
+        $converted = ProductHistory::where( 'product_id', $product->id )
+            ->where( 'unit_id', $piece->id )
+            ->where( 'operation_type', ProductHistory::ACTION_CONVERT_IN )
+            ->firstOrFail();
+
+        $this->assertSame( 10.0, (float) $converted->unit_price );
+        $this->assertSame( 1200.0, (float) $converted->total_price );
+    }
 }

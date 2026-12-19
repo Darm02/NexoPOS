@@ -2188,10 +2188,12 @@ class ProductService
 
         /**
          * The last purchase price of the destination unit
-         * should be based on the last purchase price of the source unit
-         * divided by the finalDestionaQuantity
+         * is the value of what left the source unit, spread
+         * over the units received.
          */
-        $lastToPurchasePrice = ns()->currency->define( $lastFromPurchasePrice )
+        $lastToPurchasePrice = ns()->currency->define(
+            ns()->currency->define( $lastFromPurchasePrice )->multipliedBy( $quantity )->toFloat()
+        )
             ->divideBy( $finalDestinationQuantity )
             ->toFloat();
 
