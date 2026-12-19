@@ -2586,22 +2586,28 @@ class ProductService
             throw new NotAllowedException( __( 'Only draft adjustments can be executed.' ) );
         }
 
-        $results = [];
+        /**
+         * The draft is applied as a whole. Otherwise a failing line would leave
+         * the draft open with some lines applied, ready to be applied again.
+         */
+        return DB::transaction( function () use ( $adjustment ) {
+            $results = [];
 
-        foreach ( $adjustment->items as $item ) {
-            $results[] = $this->stockAdjustment( $item->adjust_action, [
-                'unit_price' => $item->unit_price,
-                'unit_id' => $item->unit_id,
-                'procurement_product_id' => $item->procurement_product_id,
-                'product_id' => $item->product_id,
-                'quantity' => $item->quantity,
-                'description' => $item->description ?? '',
-            ] );
-        }
+            foreach ( $adjustment->items as $item ) {
+                $results[] = $this->stockAdjustment( $item->adjust_action, [
+                    'unit_price' => $item->unit_price,
+                    'unit_id' => $item->unit_id,
+                    'procurement_product_id' => $item->procurement_product_id,
+                    'product_id' => $item->product_id,
+                    'quantity' => $item->quantity,
+                    'description' => $item->description ?? '',
+                ] );
+            }
 
-        $adjustment->update( [ 'status' => ProductAdjustment::STATUS_PERFORMED ] );
+            $adjustment->update( [ 'status' => ProductAdjustment::STATUS_PERFORMED ] );
 
-        return $results;
+            return $results;
+        } );
     }
 
     public function getAdjustmentLabel( string $label ): string

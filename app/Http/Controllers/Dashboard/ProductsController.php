@@ -33,6 +33,7 @@ use App\Services\PosPinnedProductService;
 use App\Services\ProductService;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\View;
 
@@ -557,34 +558,37 @@ class ProductsController extends DashboardController
         }
 
         /**
-         * now we can adjust the stock of the items
+         * now we can adjust the stock of the items. The batch is applied
+         * as a whole: a failing line cancels the previous ones.
          */
-        foreach ( $request->input( 'products' ) as $product ) {
-            $results[] = $this->productService->stockAdjustment( $product[ 'adjust_action' ], [
-                'unit_price' => $product[ 'adjust_unit' ][ 'sale_price' ],
-                'unit_id' => $product[ 'adjust_unit' ][ 'unit_id' ],
-                'procurement_product_id' => $product[ 'procurement_product_id' ] ?? null,
-                'product_id' => $product[ 'id' ],
-                'quantity' => $product[ 'adjust_quantity' ],
-                'description' => $product[ 'adjust_reason' ] ?? '',
+        DB::transaction( function () use ( $request, &$results ) {
+            foreach ( $request->input( 'products' ) as $product ) {
+                $results[] = $this->productService->stockAdjustment( $product[ 'adjust_action' ], [
+                    'unit_price' => $product[ 'adjust_unit' ][ 'sale_price' ],
+                    'unit_id' => $product[ 'adjust_unit' ][ 'unit_id' ],
+                    'procurement_product_id' => $product[ 'procurement_product_id' ] ?? null,
+                    'product_id' => $product[ 'id' ],
+                    'quantity' => $product[ 'adjust_quantity' ],
+                    'description' => $product[ 'adjust_reason' ] ?? '',
+                ] );
+            }
+
+            /**
+             * Record the batch so it appears in the adjustment history.
+             */
+            $adjustment = ProductAdjustment::create( [
+                'author_id' => auth()->id(),
+                'title' => $request->input( 'title', '' ),
+                'status' => ProductAdjustment::STATUS_PERFORMED,
+                'description' => $request->input( 'description', '' ),
             ] );
-        }
 
-        /**
-         * Record the batch so it appears in the adjustment history.
-         */
-        $adjustment = ProductAdjustment::create( [
-            'author_id' => auth()->id(),
-            'title' => $request->input( 'title', '' ),
-            'status' => ProductAdjustment::STATUS_PERFORMED,
-            'description' => $request->input( 'description', '' ),
-        ] );
-
-        foreach ( $this->productService->buildAdjustmentItems( $request->input( 'products' ) ) as $item ) {
-            ProductAdjustmentItem::create( array_merge( $item, [
-                'adjustment_id' => $adjustment->id,
-            ] ) );
-        }
+            foreach ( $this->productService->buildAdjustmentItems( $request->input( 'products' ) ) as $item ) {
+                ProductAdjustmentItem::create( array_merge( $item, [
+                    'adjustment_id' => $adjustment->id,
+                ] ) );
+            }
+        } );
 
         return [
             'status' => 'success',
